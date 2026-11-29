@@ -96,6 +96,30 @@ public static class WindowExtensions
         }
     }
 
+    extension(Dialog dialog)
+    {
+        /// <summary>
+        /// Adds OK and Cancel buttons to a dialog and makes them the default and abort buttons.
+        /// </summary>
+        /// <param name="onOK">Called when the user clicks OK.</param>
+        /// <param name="onCancel">Called when the user clicks Cancel.</param>
+        public void AddOKCancelButtons(EventHandler<EventArgs> onOK, EventHandler<EventArgs> onCancel)
+        {
+            #region Sanity checks
+            if (dialog == null) throw new ArgumentNullException(nameof(dialog));
+            if (onOK == null) throw new ArgumentNullException(nameof(onOK));
+            if (onCancel == null) throw new ArgumentNullException(nameof(onCancel));
+            #endregion
+
+            var buttonOK = new Button(onOK) {Text = Resources.OK};
+            var buttonCancel = new Button(onCancel) {Text = Resources.Cancel};
+            dialog.PositiveButtons.Add(buttonOK);
+            dialog.NegativeButtons.Add(buttonCancel);
+            dialog.DefaultButton = buttonOK;
+            dialog.AbortButton = buttonCancel;
+        }
+    }
+
     /// <summary>
     /// Adds a UAC shield icon to a button.
     /// </summary>
