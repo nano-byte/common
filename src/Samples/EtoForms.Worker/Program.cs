@@ -14,7 +14,7 @@ public static class Program
     {
         if (TryGetPlatform() is { } platform)
         {
-            EtoApp.Run(platform, () =>
+            EtoApp.Run(platform, _ =>
             {
                 using var handler = new EtoDialogTaskHandler();
                 Workload(handler);

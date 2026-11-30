@@ -25,7 +25,7 @@ public static class EtoApp
     /// This is necessary because <see cref="Application.Run()"/> does not return after a quit on some platforms (e.g. macOS, where the native application loop exits the process directly), so the exit code cannot be propagated by returning from <see cref="Application.Run()"/>.
     /// </remarks>
     [DoesNotReturn]
-    public static void Run(Platform platform, Func<int> workload)
+    public static void Run(Platform platform, Func<Application, int> workload)
     {
         #region Sanity checks
         if (platform == null) throw new ArgumentNullException(nameof(platform));
@@ -39,7 +39,7 @@ public static class EtoApp
                 {
                     try
                     {
-                        Environment.Exit(workload());
+                        Environment.Exit(workload(app));
                     }
                     catch (Exception ex)
                     {
@@ -63,10 +63,17 @@ public static class EtoApp
     /// This is necessary because <see cref="Application.Run()"/> does not return after a quit on some platforms (e.g. macOS, where the native application loop exits the process directly), so the exit code cannot be propagated by returning from <see cref="Application.Run()"/>.
     /// </remarks>
     [DoesNotReturn]
-    public static void Run(Platform platform, Action workload)
-        => Run(platform, () =>
+    public static void Run(Platform platform, Action<Application> workload)
+    {
+        #region Sanity checks
+        if (platform == null) throw new ArgumentNullException(nameof(platform));
+        if (workload == null) throw new ArgumentNullException(nameof(workload));
+        #endregion
+
+        Run(platform, app =>
         {
-            (workload ?? throw new ArgumentNullException(nameof(workload)))();
+            workload(app);
             return 0;
         });
+    }
 }
