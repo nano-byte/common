@@ -69,10 +69,10 @@ public sealed class ErrorReportForm : Dialog
     /// Sets up hooks that catch and report any unhandled exceptions. Calling this more than once has no effect.
     /// </summary>
     /// <param name="uploadUri">The URI to upload error reports to.</param>
+    /// <param name="application">The Eto.Forms application to catch UI thread exceptions for. Defaults to <see cref="Application.Instance"/>.</param>
     /// <remarks>If an exception is caught any remaining threads will continue to execute until the error has been reported. Then the entire process will be terminated.</remarks>
-    [SuppressMessage("Microsoft.Usage", "CA2201:DoNotRaiseReservedExceptionTypes", Justification = "If the actual exception is unknown the generic top-level Exception is the most appropriate")]
     [Conditional("ERROR_REPORT")]
-    public static void SetupMonitoring(Uri uploadUri)
+    public static void SetupMonitoring(Uri uploadUri, Application? application = null)
     {
         #region Sanity checks
         if (uploadUri == null) throw new ArgumentNullException(nameof(uploadUri));
@@ -81,13 +81,20 @@ public sealed class ErrorReportForm : Dialog
         // Only execute this code once per process
         if (!Monitor.TryEnter(_monitoringLock)) return;
 
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        void Handle(object? exceptionObject)
         {
-            var exception = e.ExceptionObject as Exception ?? new Exception("Unknown error");
+            var exception = exceptionObject as Exception ?? new Exception("Unknown error");
             if (ErrorReport.ShouldReport(exception)) Report(exception, uploadUri);
             else ErrorBox.Show(null, exception);
             Environment.Exit(-1);
-        };
+        }
+
+        // Exceptions on background threads
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Handle(e.ExceptionObject);
+
+        // Exceptions in UI event handlers, which the platform backends intercept before they reach the AppDomain
+        if ((application ?? Application.Instance) is {} app)
+            app.UnhandledException += (_, e) => Handle(e.ExceptionObject);
     }
 
     /// <summary>
