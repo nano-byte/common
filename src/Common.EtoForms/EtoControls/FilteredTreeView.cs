@@ -137,7 +137,7 @@ public sealed class FilteredTreeView<T> : Panel where T : INamed
         {
             if (_checkBoxes == value) return;
             _checkBoxes = value;
-            SetupColumns();
+            if (_treeView.Columns.Count != 0) SetupColumns();
         }
     }
     #endregion
@@ -156,7 +156,6 @@ public sealed class FilteredTreeView<T> : Panel where T : INamed
         _treeView.CellEdited += OnCellEdited;
         _treeView.CellFormatting += OnCellFormatting;
         _treeView.MouseDown += OnMouseDown;
-        SetupColumns();
 
         Content = new TableLayout
         {
@@ -173,6 +172,13 @@ public sealed class FilteredTreeView<T> : Panel where T : INamed
     //--------------------//
 
     #region Columns
+    protected override void OnPreLoad(EventArgs e)
+    {
+        if (_treeView.Columns.Count == 0) SetupColumns();
+
+        base.OnPreLoad(e);
+    }
+
     private void SetupColumns()
     {
         _treeView.Columns.Clear();
