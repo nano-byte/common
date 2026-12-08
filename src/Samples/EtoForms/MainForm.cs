@@ -14,7 +14,7 @@ public sealed class MainForm : Form
     public MainForm()
     {
         Title = "NanoByte.Common.EtoForms Sample";
-        ClientSize = new Size(420, 460);
+        ClientSize = new Size(420, 500);
 
         var progressBar = new TaskProgressBar();
         var taskControl = new TaskControl {TaskName = "Background work"};
@@ -72,22 +72,15 @@ public sealed class MainForm : Form
         };
 
         var credentialsButton = new Button {Text = "Credentials"};
-        credentialsButton.Click += delegate
+        credentialsButton.Click += delegate { Login(new EtoCredentialProvider(this, offerRemember: true)); };
+
+        var platformCredentialsButton = new Button {Text = "Platform credentials"};
+        platformCredentialsButton.Click += delegate
         {
-            var provider = new EtoCredentialProvider(this, offerRemember: true);
-            var uri = new Uri("https://example.com/");
-            try
-            {
-                var credential = provider.GetCredential(uri);
-                while (credential.Password != "secret")
-                    credential = provider.GetCredential(uri, previousIncorrect: true);
-                bool remember = credential is PromptedCredential {Remember: true};
-                Msg.Inform(this, $"Logged in as: {credential.UserName}\nRemember: {remember}", MsgSeverity.Info);
-            }
-            catch (OperationCanceledException)
-            {
-                Msg.Inform(this, "Login canceled", MsgSeverity.Warn);
-            }
+            var provider = KeyringCredentialProvider.ForCurrentOS(
+                    new EtoCredentialProvider(this, offerRemember: KeyringCredentialProvider.IsSupported),
+                    interactive: true)!;
+            Login(provider);
         };
 
         var taskButton = new Button {Text = "Run task in dialog"};
@@ -128,6 +121,7 @@ public sealed class MainForm : Form
                 errorButton,
                 inputButton,
                 credentialsButton,
+                platformCredentialsButton,
                 taskButton
             }
         };
@@ -143,6 +137,35 @@ public sealed class MainForm : Form
             progressBar.Report(new TaskSnapshot(TaskState.Complete));
             taskControl.Report(new TaskSnapshot(TaskState.Complete));
         };
+    }
+
+    /// <summary>
+    /// Simulates logging in to a server that accepts any user name with the password "secret".
+    /// </summary>
+    private void Login(ICredentialProvider provider)
+    {
+        var uri = new Uri("https://example.com/");
+        try
+        {
+            var credential = provider.GetCredential(uri);
+            while (credential is {Password: not "secret"})
+                credential = provider.GetCredential(uri, previousIncorrect: true);
+            if (credential == null)
+            {
+                Msg.Inform(this, "No credentials available", MsgSeverity.Warn);
+                return;
+            }
+
+            // Lets keyring providers save credentials the user asked to remember
+            (provider as ICredentialFeedback)?.Accepted(uri, credential);
+
+            bool remember = credential is PromptedCredential {Remember: true};
+            Msg.Inform(this, $"Logged in as: {credential.UserName}\nRemember: {remember}", MsgSeverity.Info);
+        }
+        catch (OperationCanceledException)
+        {
+            Msg.Inform(this, "Login canceled", MsgSeverity.Warn);
+        }
     }
 
     private sealed class TreeEntry : INamed, IHighlightColor
