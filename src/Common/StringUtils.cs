@@ -134,6 +134,24 @@ public static class StringUtils
             => value.StartsWith(searchFor, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
+        /// Determines whether a string starts with <paramref name="searchFor"/> with case-insensitive comparison and, if so, returns the <paramref name="rest"/> that comes after.
+        /// </summary>
+        [Pure]
+        public bool StartsWithIgnoreCase(string searchFor, [MaybeNullWhen(false)] out string rest)
+        {
+            if (value.StartsWithIgnoreCase(searchFor))
+            {
+                rest = value[searchFor.Length..];
+                return true;
+            }
+            else
+            {
+                rest = null;
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Determines whether a string ends with <paramref name="searchFor"/> with case-insensitive comparison.
         /// </summary>
         [Pure]

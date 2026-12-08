@@ -37,6 +37,19 @@ public class StringUtilsTest
     {
         "prefix: rest".StartsWith("prefix", out string? rest).Should().BeTrue();
         rest.Should().Be(": rest");
+
+        "PREFIX: rest".StartsWith("prefix", out rest).Should().BeFalse();
+        rest.Should().BeNull();
+    }
+
+    [Fact]
+    public void TestStartsWithIgnoreCase()
+    {
+        "PREFIX: rest".StartsWithIgnoreCase("prefix", out string? rest).Should().BeTrue();
+        rest.Should().Be(": rest");
+
+        "other: rest".StartsWithIgnoreCase("prefix", out rest).Should().BeFalse();
+        rest.Should().BeNull();
     }
 
     [Fact]
