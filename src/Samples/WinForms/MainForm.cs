@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 
 using NanoByte.Common.Controls;
+using NanoByte.Common.Net;
 using NanoByte.Common.Tasks;
 using NanoByte.Common.Threading;
 
@@ -11,7 +12,7 @@ public sealed class MainForm : Form
 {
     public MainForm()
     {
-        ClientSize = new(345, 280);
+        ClientSize = new(345, 310);
 
         var progressBar1 = new TaskProgressBar {Location = new(10, 10)};
         var progressBar2 = new TaskProgressBar {Location = new(10, 60)};
@@ -116,7 +117,26 @@ public sealed class MainForm : Form
             new TouchSampleForm().Show(this);
         };
 
-        Controls.AddRange([progressBar1, progressBar2, outputButton, outputGridButton, treeButton, errorButton, dropDownButton, messageBoxesButton, asyncFormButton, taskButton, touchButton]);
+        var credentialsButton = new Button {Text = "Windows credentials", Location = new(10, 280), Width = 150};
+        credentialsButton.Click += delegate
+        {
+            // Uses credentials stored in the Windows Credential Manager or prompts the user, offering to save them
+            var provider = new WindowsGuiCredentialProvider();
+            var uri = new Uri("https://example.com/");
+            try
+            {
+                var credential = provider.GetCredential(uri);
+                while (credential is {Password: not "secret"})
+                    credential = provider.GetCredential(uri, previousIncorrect: true);
+                Msg.Inform(this, $"Logged in as: {credential?.UserName}", MsgSeverity.Info);
+            }
+            catch (OperationCanceledException)
+            {
+                Msg.Inform(this, "Login canceled", MsgSeverity.Warn);
+            }
+        };
+
+        Controls.AddRange([progressBar1, progressBar2, outputButton, outputGridButton, treeButton, errorButton, dropDownButton, messageBoxesButton, asyncFormButton, taskButton, touchButton, credentialsButton]);
 
         Shown += async delegate
         {
