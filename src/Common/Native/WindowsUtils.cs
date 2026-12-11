@@ -77,49 +77,49 @@ public static class WindowsUtils
     /// <c>true</c> if the current operating system is Windows XP or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows5.1")]
-    public static bool IsWindowsXP => IsWindowsNTVersion(new(5, 1));
+    public static bool IsWindowsXP => IsWindows && IsWindowsNTVersion(new(5, 1));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows Vista or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows6.0")]
-    public static bool IsWindowsVista => IsWindowsNTVersion(new(6, 0));
+    public static bool IsWindowsVista => IsWindows && IsWindowsNTVersion(new(6, 0));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows 7 or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows6.1")]
-    public static bool IsWindows7 => IsWindowsNTVersion(new(6, 1));
+    public static bool IsWindows7 => IsWindows && IsWindowsNTVersion(new(6, 1));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows 8 or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows6.2")]
-    public static bool IsWindows8 => IsWindowsNTVersion(new(6, 2));
+    public static bool IsWindows8 => IsWindows && IsWindowsNTVersion(new(6, 2));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows 10 or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows10.0")]
-    public static bool IsWindows10 => IsWindowsNTVersion(new(10, 0));
+    public static bool IsWindows10 => IsWindows && IsWindowsNTVersion(new(10, 0));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows 10 Anniversary Update (Redstone 1) or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows10.0.14393")]
-    public static bool IsWindows10Redstone => IsWindowsNTVersion(new(10, 0, 14393));
+    public static bool IsWindows10Redstone => IsWindows && IsWindowsNTVersion(new(10, 0, 14393));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows 10, Version 2004 or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows10.0.19041")]
-    public static bool IsWindows102004 => IsWindowsNTVersion(new(10, 0, 19041));
+    public static bool IsWindows102004 => IsWindows && IsWindowsNTVersion(new(10, 0, 19041));
 
     /// <summary>
     /// <c>true</c> if the current operating system is Windows 11 or newer; <c>false</c> otherwise.
     /// </summary>
     [SupportedOSPlatformGuard("windows10.0.22000")]
-    public static bool IsWindows11 => IsWindowsNTVersion(new(10, 0, 22000));
+    public static bool IsWindows11 => IsWindows && IsWindowsNTVersion(new(10, 0, 22000));
 
     /// <summary>
     /// <c>true</c> if the current operating system supports UAC and it is enabled; <c>false</c> otherwise.
