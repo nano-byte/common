@@ -1,7 +1,6 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Xml.Serialization;
@@ -84,23 +83,17 @@ public struct AppInfo
     /// <summary>
     /// Loads application information for a specific <see cref="Assembly"/>.
     /// </summary>
-    [UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "Automatic fallback to Environment.ProcessPath.")]
     public static AppInfo Load(Assembly? assembly)
     {
         if (assembly == null) return new AppInfo();
 
         var assemblyInfo = assembly.GetName();
-        string? path = assembly.Location.EmptyAsNull() // unset for single-file deployments
-#if NET
-                    ?? Environment.ProcessPath
-#endif
-            ;
-
         return new AppInfo
         {
             Name = assembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title ?? assemblyInfo.Name,
             ProductName = assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? assemblyInfo.Name,
-            Version = path?.To(FileVersionInfo.GetVersionInfo).ProductVersion?.GetLeftPartAtFirstOccurrence('+') // trim Git commit hash
+            Version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.GetLeftPartAtFirstOccurrence('+').EmptyAsNull() // trim Git commit hash
+                   ?? assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version
                    ?? assemblyInfo.Version?.ToString(),
             Description = assembly.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description,
             Copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright
