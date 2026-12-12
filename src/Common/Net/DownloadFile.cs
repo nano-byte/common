@@ -112,7 +112,7 @@ public class DownloadFile : TaskBase
             {
                 Headers =
                 {
-                    UserAgent = { new(AppInfo.Current.Name ?? "dotnet", AppInfo.Current.Version) },
+                    UserAgent = { new(ToToken(AppInfo.Current.Name) ?? "dotnet", ToToken(AppInfo.Current.Version)) },
                     CacheControl = new() { NoCache = NoCache },
                     Authorization = _credentials?.ToBasicAuth()
                 }
@@ -174,6 +174,18 @@ public class DownloadFile : TaskBase
         }
         #endregion
     }
+
+    /// <summary>
+    /// Replaces all characters that are not allowed in HTTP header tokens (e.g., spaces) with dashes.
+    /// </summary>
+    private static string? ToToken(string? value)
+        => value.EmptyAsNull() is {} nonEmpty
+            ? new(nonEmpty.Select(c => IsTokenChar(c) ? c : '-').ToArray())
+            : null;
+
+    private static bool IsTokenChar(char c)
+        => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9'
+            or '!' or '#' or '$' or '%' or '&' or '\'' or '*' or '+' or '-' or '.' or '^' or '_' or '`' or '|' or '~';
 
     private bool RetryWithCredentials(HttpStatusCode? statusCode)
     {
