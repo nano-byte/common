@@ -2,8 +2,6 @@
 // Licensed under the MIT License
 
 using NanoByte.Common.Native;
-using Windows.Win32;
-using Windows.Win32.Foundation;
 
 namespace NanoByte.Common.EtoControls;
 
@@ -118,32 +116,6 @@ public static class WindowExtensions
             dialog.DefaultButton = buttonOK;
             dialog.AbortButton = buttonCancel;
         }
-    }
-
-    /// <summary>
-    /// Adds a UAC shield icon to a button.
-    /// </summary>
-    /// <remarks>
-    /// This is purely cosmetic. UAC elevation is a separate concern.
-    /// Does nothing on platforms other than Windows Vista or newer or with Eto.Forms backends that do not use native Win32 buttons.
-    /// </remarks>
-    public static void AddShieldIcon(this Button button)
-    {
-        #region Sanity checks
-        if (button == null) throw new ArgumentNullException(nameof(button));
-        #endregion
-
-        button.WhenLoaded(() =>
-        {
-            if (!WindowsUtils.IsWindowsVista) return;
-
-            // The shield is only drawn by system-styled Win32 buttons (e.g., FlatStyle.System for the Windows Forms backend)
-            if (button.ControlObject?.GetType().GetProperty("FlatStyle") is {PropertyType.IsEnum: true, CanWrite: true} flatStyle)
-                flatStyle.SetValue(button.ControlObject, Enum.Parse(flatStyle.PropertyType, "System"));
-
-            if (button.NativeHandle != IntPtr.Zero)
-                PInvoke.SendMessage((HWND)button.NativeHandle, PInvoke.BCM_SETSHIELD, default, 1);
-        });
     }
 
     /// <summary>
