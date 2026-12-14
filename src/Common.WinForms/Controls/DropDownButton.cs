@@ -382,12 +382,25 @@ public class DropDownButton : Button
 
         //autosize correctly for splitbuttons
         if (AutoSize)
-            return CalculateButtonAutoSize();
+            return ApplySizeConstraints(CalculateButtonAutoSize());
 
         if (!string.IsNullOrEmpty(Text) && TextRenderer.MeasureText(Text, Font).Width + SplitSectionWidth > preferredSize.Width)
-            return preferredSize + new Size(SplitSectionWidth + _borderSize * 2, 0);
+            return ApplySizeConstraints(preferredSize + new Size(SplitSectionWidth + _borderSize * 2, 0));
 
         return preferredSize;
+    }
+
+    /// <summary>
+    /// Applies <see cref="Control.MinimumSize"/> and <see cref="Control.MaximumSize"/> like <see cref="Control.GetPreferredSize"/> does,
+    /// so that layout containers reserve as much space as the button actually takes up.
+    /// </summary>
+    private Size ApplySizeConstraints(Size size)
+    {
+        if (MaximumSize.Width > 0) size.Width = Math.Min(size.Width, MaximumSize.Width);
+        if (MaximumSize.Height > 0) size.Height = Math.Min(size.Height, MaximumSize.Height);
+        size.Width = Math.Max(size.Width, MinimumSize.Width);
+        size.Height = Math.Max(size.Height, MinimumSize.Height);
+        return size;
     }
 
     private Size CalculateButtonAutoSize()
