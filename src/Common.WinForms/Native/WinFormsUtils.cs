@@ -87,6 +87,21 @@ public static class WinFormsUtils
     }
 
     /// <summary>
+    /// Removes a UAC shield icon added with <see cref="AddShieldIcon"/> from a button.
+    /// </summary>
+    [SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters", Justification = "Native API only applies to buttons.")]
+    public static void RemoveShieldIcon(this Button button)
+    {
+        #region Sanity checks
+        if (button == null) throw new ArgumentNullException(nameof(button));
+        #endregion
+
+        if (!WindowsUtils.IsWindowsVista || button.FlatStyle != FlatStyle.System) return;
+        if (button.IsHandleCreated) PInvoke.SendMessage((HWND)button.Handle, PInvoke.BCM_SETSHIELD, default, 0);
+        button.FlatStyle = FlatStyle.Standard;
+    }
+
+    /// <summary>
     /// Determines whether <paramref name="key"/> is pressed right now.
     /// </summary>
     /// <remarks>Will always return <c>false</c> on non-Windows OSes.</remarks>
