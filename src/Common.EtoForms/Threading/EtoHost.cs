@@ -6,14 +6,14 @@ using Eto;
 namespace NanoByte.Common.Threading;
 
 /// <summary>
-/// Runs an Eto.Forms <see cref="Application"/> message loop on the calling (main) thread while executing program workload on a background thread.
-/// The workload can show GUI (e.g., via <see cref="Tasks.EtoDialogTaskHandler"/>), which is marshaled back onto the main thread.
+/// Runs an Eto.Forms message loop on the calling (main) thread while executing program workload on a background thread.
+/// The workload can show GUI which is marshaled back onto the main thread.
 /// </summary>
 /// <remarks>
-/// Eto.Forms requires its <see cref="Application"/> to own the main thread (mandatory on macOS), and <see cref="Application.Run()"/> blocks.
+/// Eto.Forms requires its <see cref="Application"/> to own the main thread and <see cref="Application.Run()"/> blocks.
 /// This helper inverts the usual "workload on main thread" model: the message loop owns the main thread and the workload runs on a worker thread.
 /// </remarks>
-public static class EtoApp
+public static class EtoHost
 {
     /// <summary>
     /// Runs <paramref name="workload"/> on a worker thread while an Eto.Forms message loop runs on the calling (main) thread, then terminates the process with the workload's exit code. Does not return.
@@ -46,7 +46,7 @@ public static class EtoApp
                         Log.Error(ex);
                         Environment.Exit(1);
                     }
-                }, name: $"{nameof(EtoApp)} workload");
+                }, name: $"{nameof(EtoHost)} workload");
         };
         app.Run(); // Blocks the calling (main) thread; the process exits via the worker thread above
 
