@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 
 using System.Diagnostics;
+using System.Text;
 using NanoByte.Common.Native;
 using NanoByte.Common.Storage;
 
@@ -421,6 +422,254 @@ public class ProcessUtilsTest
         var startInfo = ProcessUtils.FromCommandLineParts(ProcessUtils.SplitArgumentsPosix(commandLine));
         startInfo.FileName.Should().Be(fileName);
         startInfo.Arguments.Should().Be(arguments);
+    }
+
+    [Fact]
+    public void ElevationResolvesExecutable()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string target = Path.Combine(tempDir, "app");
+        File.WriteAllText(target, "");
+        ProcessUtils.Elevation.ResolveExecutable(target).Should().Be(target);
+
+        string fromSearchPath = ProcessUtils.Elevation.ResolveExecutable(WindowsUtils.IsWindows ? "cmd.exe" : "sh");
+        Path.IsPathRooted(fromSearchPath).Should().BeTrue();
+        File.Exists(fromSearchPath).Should().BeTrue();
+
+        Action missing = () => ProcessUtils.Elevation.ResolveExecutable("does-not-exist-anywhere");
+        missing.Should().Throw<FileNotFoundException>();
+    }
+
+    [Fact]
+    public void ElevationApplyThrowsIfTargetMissing()
+    {
+        var startInfo = new ProcessStartInfo("does-not-exist-anywhere");
+        Action action = () => ProcessUtils.Elevation.Apply(startInfo, ProcessUtils.Elevation.Pkexec(ProcessUtils.Elevation.PkexecPath));
+        action.Should().Throw<FileNotFoundException>();
+        startInfo.FileName.Should().Be("does-not-exist-anywhere", because: "the start info should be left unchanged");
+    }
+
+    [Fact]
+    public void ElevationApplyTwiceThrows()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string target = Path.Combine(tempDir, "app");
+        File.WriteAllText(target, "");
+
+        var startInfo = new ProcessStartInfo(target);
+        ProcessUtils.Elevation.Apply(startInfo, ProcessUtils.Elevation.Pkexec(target));
+        Action action = () => ProcessUtils.Elevation.Apply(startInfo, ProcessUtils.Elevation.Pkexec(target));
+        action.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void ElevationIgnoresExitCodesOfUnappliedStartInfos()
+    {
+        var plain = new ProcessStartInfo("/usr/bin/pkexec", "/bin/true");
+        ProcessUtils.Elevation.HandleExitCode(plain, ProcessUtils.Elevation.ExitCodeCanceled).Should().Be(ProcessUtils.Elevation.ExitCodeCanceled, because: "running pkexec directly is not elevation via AsAdmin()");
+    }
+
+#if NET
+    /// <summary>
+    /// Creates a shell script that stands in for an elevation helper.
+    /// </summary>
+    private static string CreateFakeHelper(string directory, string body)
+    {
+        string path = Path.Combine(directory, "helper");
+        File.WriteAllText(path, $"#!/bin/sh\n{body}\n");
+        FileUtils.SetExecutable(path, true);
+        return path;
+    }
+
+    /// <summary>
+    /// Creates a shell script that stands in for <c>pkexec</c>: changes to <c>/</c> (like root's home directory) unless passed <c>--keep-cwd</c>, then runs the target.
+    /// </summary>
+    private static string CreateFakePkexec(string directory)
+        => CreateFakeHelper(directory, "if [ \"$1\" = --keep-cwd ]; then shift; else cd /; fi\nexec \"$@\"");
+
+    /// <summary>
+    /// Creates a start info for a shell script elevated via <paramref name="helper"/>.
+    /// </summary>
+    private static ProcessStartInfo Elevate(ProcessUtils.Elevation.Helper helper, string script, string? workingDirectory = null)
+    {
+        var startInfo = new ProcessStartInfo("/bin/sh", ["-c", script]) {WorkingDirectory = workingDirectory ?? ""};
+        ProcessUtils.Elevation.Apply(startInfo, helper);
+        return startInfo;
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void PkexecRunPassesExitCode(int exitCode)
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Pkexec(CreateFakePkexec(tempDir)), $"exit {exitCode}");
+
+        startInfo.Run().Should().Be(exitCode);
+    }
+
+    [Theory]
+    [InlineData(ProcessUtils.Elevation.ExitCodeCanceled, typeof(OperationCanceledException))]
+    [InlineData(ProcessUtils.Elevation.ExitCodeFailed, typeof(NotAdminException))]
+    public void PkexecRunThrowsOnHelperExitCode(int exitCode, Type exceptionType)
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Pkexec(CreateFakeHelper(tempDir, $"exit {exitCode}")), "exit 0");
+
+        Action action = () => startInfo.Run();
+        action.Should().Throw<Exception>().Which.Should().BeOfType(exceptionType);
+    }
+
+    [Fact]
+    public void PkexecRunsTargetDirectly()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string helper = CreateFakePkexec(tempDir);
+        var startInfo = Elevate(ProcessUtils.Elevation.Pkexec(helper), "echo out; echo err >&2; exit 4", workingDirectory: tempDir);
+
+        startInfo.FileName.Should().Be(helper);
+        startInfo.Arguments.Should().StartWith("--keep-cwd /bin/sh -c ", because: "the target should be passed to pkexec directly, so that its dialog names the target");
+
+        var (exitCode, errorOutput) = startInfo.RunWithErrorOutput();
+        exitCode.Should().Be(4);
+        errorOutput.Trim().Should().Be("err");
+    }
+
+    [Fact]
+    public void PkexecRunsInWorkingDirectory()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Pkexec(CreateFakePkexec(tempDir)), "pwd >&2; exit 4", workingDirectory: tempDir);
+
+        var (exitCode, errorOutput) = startInfo.RunWithErrorOutput();
+        exitCode.Should().Be(4);
+        errorOutput.Trim().Should().Be(Path.GetFullPath(tempDir));
+    }
+
+    [Fact]
+    public void SudoRunsInWorkingDirectory()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Sudo(CreateFakeHelper(tempDir, "exec \"$@\"")), "pwd >&2; exit 4", workingDirectory: tempDir);
+
+        var (exitCode, errorOutput) = startInfo.RunWithErrorOutput();
+        exitCode.Should().Be(4);
+        errorOutput.Trim().Should().Be(Path.GetFullPath(tempDir));
+    }
+
+    [Fact]
+    public void SudoRunPassesExitCodeAndErrorOutput()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Sudo(CreateFakeHelper(tempDir, "exec \"$@\"")), "echo out; echo err >&2; exit 3");
+
+        var (exitCode, errorOutput) = startInfo.RunWithErrorOutput();
+        exitCode.Should().Be(3);
+        errorOutput.Trim().Should().Be("err");
+    }
+
+    [Fact]
+    public void SudoRunThrowsIfNotAuthorized()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Sudo(CreateFakeHelper(tempDir, "exit 1")), "exit 0");
+
+        Action action = () => startInfo.Run();
+        action.Should().Throw<NotAdminException>();
+    }
+
+    /// <summary>
+    /// Creates a shell script that stands in for <c>osascript</c> and runs the shell command passed to the AppleScript without elevation.
+    /// </summary>
+    private static string CreateFakeOsascript(string directory)
+        => CreateFakeHelper(directory, "exec /bin/sh -c \"$7\"");
+
+    [Fact]
+    public void OsascriptRunPassesExitCodeAndDiscardsOutput()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Osascript(CreateFakeOsascript(tempDir)), "echo out; echo err >&2; exit 3");
+
+        var (exitCode, errorOutput) = startInfo.RunWithErrorOutput();
+        exitCode.Should().Be(3);
+        errorOutput.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("execution error: User canceled. (-128)", typeof(OperationCanceledException))]
+    [InlineData("execution error: Something else. (-60005)", typeof(NotAdminException))]
+    public void OsascriptRunThrowsOnError(string message, Type exceptionType)
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Needs a POSIX shell");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = Elevate(ProcessUtils.Elevation.Osascript(CreateFakeHelper(tempDir, $"echo '{message}' >&2; exit 1")), "exit 0");
+
+        Action action = () => startInfo.Run();
+        action.Should().Throw<Exception>().Which.Should().BeOfType(exceptionType);
+    }
+#endif
+
+    [Fact]
+    public void RunWithErrorOutputCapturesErrorOutput()
+    {
+        var startInfo = WindowsUtils.IsWindows
+            ? new ProcessStartInfo("cmd.exe", "/c \"echo out& echo err 1>&2& exit 3\"")
+            : new ProcessStartInfo("/bin/sh", "-c \"echo out; echo err >&2; exit 3\"");
+
+        var (exitCode, errorOutput) = startInfo.RunWithErrorOutput();
+        exitCode.Should().Be(3);
+        errorOutput.Trim().Should().Be("err");
+
+        startInfo.RedirectStandardError.Should().BeFalse(because: "redirection settings should be restored");
+    }
+
+    [Fact]
+    public async Task RunAsyncPassesExitCode()
+    {
+        var startInfo = WindowsUtils.IsWindows
+            ? new ProcessStartInfo("cmd.exe", "/c \"exit 3\"") {UseShellExecute = false}
+            : new ProcessStartInfo("/bin/sh", "-c \"exit 3\"");
+
+        (await startInfo.RunAsync(TestContext.Current.CancellationToken)).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task WaitForExitCodeAsyncCanceled()
+    {
+        var startInfo = WindowsUtils.IsWindows
+            ? new ProcessStartInfo("ping.exe", "-n 30 127.0.0.1") {UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true}
+            : new ProcessStartInfo("/bin/sh", "-c \"sleep 30\"");
+        using var process = startInfo.Start();
+        try
+        {
+            using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            cancellationTokenSource.CancelAfter(TimeSpan.FromMilliseconds(200));
+
+            Func<Task> action = () => process.WaitForExitCodeAsync(cancellationTokenSource.Token);
+            await action.Should().ThrowAsync<OperationCanceledException>();
+            process.HasExited.Should().BeFalse(because: "cancellation should only stop waiting");
+        }
+        finally
+        {
+            process.Kill();
+        }
     }
 
     [Theory]

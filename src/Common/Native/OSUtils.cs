@@ -30,6 +30,17 @@ public static partial class OSUtils
         => WindowsUtils.IsAdministrator;
 #endif
 
+    /// <summary>
+    /// Indicates whether the operating system can prompt the user to elevate a process to administrator/root.
+    /// </summary>
+    /// <param name="gui"><c>true</c> if the calling process is a graphical interface.</param>
+    /// <seealso cref="ProcessUtils.AsAdmin"/>
+    /// <remarks>Does not take into account whether the current process already has admin rights.</remarks>
+    public static bool CanElevate(bool gui = false)
+        => WindowsUtils.IsWindows
+            ? WindowsUtils.HasUac
+            : ProcessUtils.Elevation.Find(gui) != null;
+
     private const string
         EnvVariableLongStylePattern = @"\${([^{}]+)}",
         EnvVariableShortStylePattern = @"\$([^{}\$\s\\/-]+)";

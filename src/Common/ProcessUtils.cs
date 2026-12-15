@@ -4,16 +4,18 @@
 using System.Collections;
 using System.Diagnostics;
 using System.Text;
+using System.Threading.Tasks;
 using Windows.Win32.Foundation;
 using NanoByte.Common.Native;
 using NanoByte.Common.Storage;
+using NanoByte.Common.Streams;
 
 namespace NanoByte.Common;
 
 /// <summary>
 /// Provides methods for launching child processes.
 /// </summary>
-public static class ProcessUtils
+public static partial class ProcessUtils
 {
     extension(ProcessStartInfo startInfo)
     {
@@ -24,7 +26,7 @@ public static class ProcessUtils
         /// <exception cref="IOException">There was a problem launching the executable.</exception>
         /// <exception cref="FileNotFoundException">The executable file could not be found.</exception>
         /// <exception cref="NotAdminException">The target process requires elevation but the UAC prompt could not be displayed because <see cref="ProcessStartInfo.UseShellExecute"/> is <c>false</c>.</exception>
-        /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user cancelled.</exception>
+        /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user canceled.</exception>
         public Process Start()
         {
             #region Sanity checks
@@ -53,25 +55,103 @@ public static class ProcessUtils
         /// <returns>The exit code of the process.</returns>
         /// <exception cref="IOException">There was a problem launching the executable.</exception>
         /// <exception cref="FileNotFoundException">The executable file could not be found.</exception>
-        /// <exception cref="NotAdminException">The target process requires elevation but the UAC prompt could not be displayed because <see cref="ProcessStartInfo.UseShellExecute"/> is <c>false</c>.</exception>
-        /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user cancelled.</exception>
+        /// <exception cref="NotAdminException">The target process requires elevation but the UAC prompt could not be displayed because <see cref="ProcessStartInfo.UseShellExecute"/> is <c>false</c>, or the user is not authorized to elevate.</exception>
+        /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user canceled.</exception>
+        /// <remarks>If <see cref="AsAdmin"/> was applied on Linux or macOS, this method translates the exit codes 126 and 127 of the elevation helper (<c>pkexec</c>, <c>sudo</c> or <c>osascript</c>) into exceptions.</remarks>
         public int Run()
-            => Start(startInfo ?? throw new ArgumentNullException(nameof(startInfo))).WaitForExitCode();
-
-        /// <summary>
-        /// Modifies a <see cref="ProcessStartInfo"/> to request elevation to Administrator on Windows using UAC.
-        /// </summary>
-        /// <exception cref="PlatformNotSupportedException">The current operating system does not support UAC or it is disabled.</exception>
-        public ProcessStartInfo AsAdmin()
         {
             #region Sanity checks
             if (startInfo == null) throw new ArgumentNullException(nameof(startInfo));
             #endregion
 
-            if (!WindowsUtils.HasUac) throw new PlatformNotSupportedException("The current operating system does not support UAC or it is disabled.");
+            return Elevation.HandleExitCode(startInfo, startInfo.Start().WaitForExitCode());
+        }
 
-            startInfo.Verb = "runas";
-            startInfo.UseShellExecute = true;
+        /// <summary>
+        /// Starts a new <see cref="Process"/> and waits asynchronously for it to complete. Handles and wraps <see cref="Win32Exception"/>s.
+        /// </summary>
+        /// <param name="cancellationToken">Used to stop waiting for the process. Does not terminate the process.</param>
+        /// <returns>The exit code of the process.</returns>
+        /// <exception cref="IOException">There was a problem launching the executable.</exception>
+        /// <exception cref="FileNotFoundException">The executable file could not be found.</exception>
+        /// <exception cref="NotAdminException">The target process requires elevation but the UAC prompt could not be displayed because <see cref="ProcessStartInfo.UseShellExecute"/> is <c>false</c>, or the user is not authorized to elevate.</exception>
+        /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user canceled, or <paramref name="cancellationToken"/> was signaled.</exception>
+        /// <remarks>If <see cref="AsAdmin"/> was applied on Linux or macOS, this method translates the exit codes 126 and 127 of the elevation helper (<c>pkexec</c>, <c>sudo</c> or <c>osascript</c>) into exceptions.</remarks>
+        public async Task<int> RunAsync(CancellationToken cancellationToken = default)
+        {
+            #region Sanity checks
+            if (startInfo == null) throw new ArgumentNullException(nameof(startInfo));
+            #endregion
+
+            using var process = startInfo.Start();
+            return Elevation.HandleExitCode(startInfo, await process.WaitForExitCodeAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>
+        /// Starts a new <see cref="Process"/>, waits for it to complete and captures its error output. Handles and wraps <see cref="Win32Exception"/>s.
+        /// </summary>
+        /// <returns>The exit code of the process and its error output (stderr). The error output is empty if <see cref="ProcessStartInfo.Verb"/> is set (e.g., by <see cref="AsAdmin"/> on Windows), since this prevents capturing output.</returns>
+        /// <exception cref="IOException">There was a problem launching the executable.</exception>
+        /// <exception cref="FileNotFoundException">The executable file could not be found.</exception>
+        /// <exception cref="NotAdminException">The target process requires elevation, or the user is not authorized to elevate.</exception>
+        /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. an authorization prompt) and the user canceled.</exception>
+        public (int ExitCode, string ErrorOutput) RunWithErrorOutput()
+        {
+            #region Sanity checks
+            if (startInfo == null) throw new ArgumentNullException(nameof(startInfo));
+            #endregion
+
+            if (!string.IsNullOrEmpty(startInfo.Verb)) return (startInfo.Run(), "");
+
+            bool useShellExecute = startInfo.UseShellExecute, redirectStandardError = startInfo.RedirectStandardError;
+            startInfo.UseShellExecute = false;
+            startInfo.RedirectStandardError = true;
+            try
+            {
+                using var process = startInfo.Start();
+                var outputConsumer = startInfo.RedirectStandardOutput ? new StreamConsumer(process.StandardOutput) : null; // Drain output redirected by the caller to avoid deadlocks
+                string errorOutput = process.StandardError.ReadToEnd();
+                outputConsumer?.WaitForEnd();
+                return (Elevation.HandleExitCode(startInfo, process.WaitForExitCode()), errorOutput);
+            }
+            finally
+            {
+                startInfo.UseShellExecute = useShellExecute;
+                startInfo.RedirectStandardError = redirectStandardError;
+            }
+        }
+
+        /// <summary>
+        /// Modifies a <see cref="ProcessStartInfo"/> to request elevation to Administrator/root.
+        /// </summary>
+        /// <param name="gui"><c>true</c> if the calling process is a graphical interface.</param>
+        /// <exception cref="PlatformNotSupportedException">The current process does not already have admin rights and the operating system does not support elevation for <paramref name="gui"/> or it is disabled. Check <see cref="OSUtils.CanElevate"/> first.</exception>
+        /// <exception cref="FileNotFoundException">On Linux and macOS: The executable could not be found.</exception>
+        /// <exception cref="ArgumentException">On Linux and macOS: This method was already called for the start info.</exception>
+        /// <remarks>
+        /// <para>Leaves the start info unchanged if the current process already has admin rights, since the target inherits them.</para>
+        /// <para>On Linux and macOS, the elevation helper reports cancellation via the exit code 126 and failed authorization via 127. <c>Run()</c> reports these as <see cref="OperationCanceledException"/> and <see cref="NotAdminException"/>, like on Windows, but thereby also misreports a target process that exits with these codes itself. <c>Start()</c> does not translate them.</para>
+        /// </remarks>
+        public ProcessStartInfo AsAdmin(bool gui = false)
+        {
+            #region Sanity checks
+            if (startInfo == null) throw new ArgumentNullException(nameof(startInfo));
+            #endregion
+
+            if (OSUtils.IsAdmin) return startInfo;
+
+            if (WindowsUtils.IsWindows)
+            {
+                if (!WindowsUtils.HasUac) throw new PlatformNotSupportedException("The current operating system does not support UAC or it is disabled.");
+
+                startInfo.Verb = "runas";
+                startInfo.UseShellExecute = true;
+                return startInfo;
+            }
+
+            Elevation.Apply(startInfo, Elevation.Find(gui) ?? throw new PlatformNotSupportedException(gui
+                ? "The current operating system does not support elevation via a dialog."
+                : "Elevation needs sudo and a terminal on standard input."));
             return startInfo;
         }
 
@@ -106,11 +186,11 @@ public static class ProcessUtils
     /// </summary>
     /// <param name="fileName">The path of the file to open or executable to launch.</param>
     /// <param name="arguments">The command-line arguments to pass to the executable.</param>
-    /// <returns>The newly launched process; <c>null</c> if an existing process was reused.</returns>
+    /// <returns>The newly launched process.</returns>
     /// <exception cref="IOException">There was a problem launching the executable.</exception>
     /// <exception cref="FileNotFoundException">The executable file could not be found.</exception>
     /// <exception cref="NotAdminException">The target process requires elevation but the UAC prompt could not be displayed because <see cref="ProcessStartInfo.UseShellExecute"/> is <c>false</c>.</exception>
-    /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user cancelled.</exception>
+    /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user canceled.</exception>
     public static Process Start(string fileName, IEnumerable<string> arguments)
         => new ProcessStartInfo(fileName, arguments.JoinEscapeArguments()).Start();
 
@@ -119,11 +199,11 @@ public static class ProcessUtils
     /// </summary>
     /// <param name="fileName">The path of the file to open or executable to launch.</param>
     /// <param name="arguments">The command-line arguments to pass to the executable.</param>
-    /// <returns>The newly launched process; <c>null</c> if an existing process was reused.</returns>
+    /// <returns>The newly launched process.</returns>
     /// <exception cref="IOException">There was a problem launching the executable.</exception>
     /// <exception cref="FileNotFoundException">The executable file could not be found.</exception>
     /// <exception cref="NotAdminException">The target process requires elevation but the UAC prompt could not be displayed because <see cref="ProcessStartInfo.UseShellExecute"/> is <c>false</c>.</exception>
-    /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user cancelled.</exception>
+    /// <exception cref="OperationCanceledException">The user was asked for intervention by the OS (e.g. a UAC prompt) and the user canceled.</exception>
     public static Process Start(string fileName, params string[] arguments)
         => Start(fileName, arguments.AsEnumerable());
 
@@ -152,6 +232,45 @@ public static class ProcessUtils
         {
             if (process.WaitForExitCode() != 0)
                 throw new ExitCodeException(process);
+        }
+
+        /// <summary>
+        /// Waits asynchronously for a running <see cref="Process"/> to complete.
+        /// </summary>
+        /// <param name="cancellationToken">Used to stop waiting for the process. Does not terminate the process.</param>
+        /// <returns>The exit code of the process.</returns>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signaled.</exception>
+        /// <remarks>If the output of the process is redirected and read asynchronously, this also waits for it to be read completely.</remarks>
+        public async Task<int> WaitForExitCodeAsync(CancellationToken cancellationToken = default)
+        {
+            #region Sanity checks
+            if (process == null) throw new ArgumentNullException(nameof(process));
+            #endregion
+
+#if NET
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+#else
+            var completion = new TaskCompletionSource<bool>();
+            void OnExited(object? sender, EventArgs e) => completion.TrySetResult(true);
+
+            process.EnableRaisingEvents = true;
+            process.Exited += OnExited;
+            try
+            {
+                if (process.HasExited) completion.TrySetResult(true); // Process may have exited before the event handler was registered
+                using (cancellationToken.Register(() => completion.TrySetCanceled()))
+                    await completion.Task.ConfigureAwait(false);
+            }
+            finally
+            {
+                process.Exited -= OnExited;
+            }
+
+            process.WaitForExit(); // Returns immediately, but makes sure asynchronously read output has been read completely
+#endif
+
+            Log.Debug($"Process {process.Id} finished with exit code {process.ExitCode}: {process.StartInfo.ToCommandLine()}");
+            return process.ExitCode;
         }
     }
 
