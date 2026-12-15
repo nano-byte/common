@@ -166,6 +166,10 @@
     <value>Fișierul "{0}" nu a fost găsit.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Finalizare</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>Directorul de configurare '{0}' e probabil invalid.</value>
     <comment>Manually overriden.</comment>
@@ -189,6 +193,10 @@
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>Nu s-a înregistrat nicio acțiune pentru „{0} ”.</value>
     <comment>Automatically translated.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Înainte</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">
     <value>Nu</value>

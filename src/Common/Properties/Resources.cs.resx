@@ -166,6 +166,10 @@
     <value>Soubor „{0}“ se nepodařilo najít.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Dokončit</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>Konfigurační adresář „{0}“ je pravděpodobně neplatný.</value>
     <comment>Manually overriden.</comment>
@@ -188,6 +192,10 @@
   </data>
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>Pro '{0}' není registrována žádná akce.</value>
+    <comment>Manually overriden.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Další</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">

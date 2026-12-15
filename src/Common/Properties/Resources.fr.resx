@@ -166,6 +166,10 @@
     <value>Le fichier '{0}' est introuvable.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Terminer</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>Le répertoire de configuration '{0}' est probablement invalide.</value>
     <comment>Manually overriden.</comment>
@@ -189,6 +193,10 @@
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>Aucune action n'est enregistrée pour «{0} ».</value>
     <comment>Automatically translated.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Suivant</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">
     <value>Non</value>

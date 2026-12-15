@@ -162,14 +162,14 @@
   <data name="Downloading" xml:space="preserve">
     <value>Downloading {0}</value>
   </data>
-  <data name="ErrorReportComment" xml:space="preserve">
-    <value>If you wish, you can use this field to provide additional information about the problem, such as a description of what you were doing when the crash occurred.</value>
-  </data>
   <data name="ErrorReport" xml:space="preserve">
     <value>Error report</value>
   </data>
   <data name="ErrorReportCancel" xml:space="preserve">
     <value>Do &amp;not report</value>
+  </data>
+  <data name="ErrorReportComment" xml:space="preserve">
+    <value>If you wish, you can use this field to provide additional information about the problem, such as a description of what you were doing when the crash occurred.</value>
   </data>
   <data name="ErrorReportInfo" xml:space="preserve">
     <value>An unexpected error has occurred in this application. You can help us fix the problem by reporting it. If there is already a known fix for your problem it will be displayed right after sending the report.</value>
@@ -198,6 +198,9 @@
   <data name="FileNotFound" xml:space="preserve">
     <value>The file "{0}" could not be found.</value>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>The configuration directory '{0}' is probably invalid.</value>
   </data>
@@ -215,6 +218,9 @@
   </data>
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>No action registered for '{0}'.</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
   </data>
   <data name="No" xml:space="preserve">
     <value>No</value>

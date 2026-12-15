@@ -166,6 +166,10 @@
     <value>Não foi possível encontrar o ficheiro "{0}".</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Concluir</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>É provável que o diretório de configuração "{0}" não seja válido.</value>
     <comment>Manually overriden.</comment>
@@ -189,6 +193,10 @@
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>Não foi registada nenhuma ação para «{0} ».</value>
     <comment>Automatically translated.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Seguinte</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">
     <value>Não</value>

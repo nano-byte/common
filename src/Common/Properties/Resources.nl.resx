@@ -166,6 +166,10 @@
     <value>Het bestand "{0}" kon niet worden gevonden.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Voltooien</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>De configuratiemap "{0}" is waarschijnlijk ongeldig.</value>
     <comment>Manually overriden.</comment>
@@ -189,6 +193,10 @@
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>Er is geen actie geregistreerd voor '{0}'.</value>
     <comment>Automatically translated.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Volgende</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">
     <value>Nee</value>

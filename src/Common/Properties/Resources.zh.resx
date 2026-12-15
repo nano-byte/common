@@ -166,6 +166,10 @@
     <value>找不到文件'{0}'。</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>完成</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>配置目录'{0}'可能无效。</value>
     <comment>Manually overriden.</comment>
@@ -189,6 +193,10 @@
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>未为“{0} ”注册任何操作。</value>
     <comment>Automatically translated.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>下一步</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">
     <value>否</value>

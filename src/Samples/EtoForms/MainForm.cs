@@ -117,6 +117,14 @@ public sealed class MainForm : Form
             }
         };
 
+        var wizardButton = new Button {Text = "Wizard"};
+        wizardButton.Click += delegate
+        {
+            var wizard = new SampleWizard();
+            if (wizard.ShowModal(this)) Msg.Inform(this, $"Wizard completed by {wizard.UserName} ({wizard.Flavor})", MsgSeverity.Info);
+            else Msg.Inform(this, "Wizard canceled", MsgSeverity.Warn);
+        };
+
         Content = new StackLayout
         {
             Padding = 10,
@@ -135,7 +143,8 @@ public sealed class MainForm : Form
                 credentialsButton,
                 platformCredentialsButton,
                 taskButton,
-                splitButton
+                splitButton,
+                wizardButton
             }
         };
 

@@ -166,6 +166,10 @@
     <value>Το αρχείο '{0}' δεν μπόρεσε να βρεθεί.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Τέλος</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>Ο κατάλογος ρύθμισης '{0}' είναι μάλλον άκυρος.</value>
     <comment>Manually overriden.</comment>
@@ -188,6 +192,10 @@
   </data>
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>Καμία ενέργεια δεν έχει καταχωρισθεί για '{0}'.</value>
+    <comment>Manually overriden.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Επόμενο</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">

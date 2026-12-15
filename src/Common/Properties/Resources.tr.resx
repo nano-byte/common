@@ -166,6 +166,10 @@
     <value>'{0}' dosyası bulunamadı.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Son</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="InvalidConfigDir" xml:space="preserve">
     <value>Büyük olasılıkla '{0}' yapılandırma klasörü geçersiz.</value>
     <comment>Manually overriden.</comment>
@@ -188,6 +192,10 @@
   </data>
   <data name="MissingDispatchAction" xml:space="preserve">
     <value>'{0}' için bir işlem kaydedilmemiş.</value>
+    <comment>Manually overriden.</comment>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>İleri</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="No" xml:space="preserve">
