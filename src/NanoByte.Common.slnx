@@ -12,6 +12,9 @@
   <Project Path="Common/Common.csproj" />
   <Project Path="Common.AnsiCli/Common.AnsiCli.csproj" />
   <Project Path="Common.EtoForms/Common.EtoForms.csproj" />
+  <Project Path="Common.EtoForms.Gtk/Common.EtoForms.Gtk.csproj" />
+  <Project Path="Common.EtoForms.Mac/Common.EtoForms.Mac.csproj" />
+  <Project Path="Common.EtoForms.WinForms/Common.EtoForms.WinForms.csproj" />
   <Project Path="Common.WinForms/Common.WinForms.csproj" />
   <Project Path="UnitTests/UnitTests.csproj" />
   <Project Path="AotSmokeTest/AotSmokeTest.csproj" />

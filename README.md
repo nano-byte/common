@@ -23,6 +23,11 @@
 [![NanoByte.Common.EtoForms](https://img.shields.io/nuget/v/NanoByte.Common.EtoForms.svg)](https://www.nuget.org/packages/NanoByte.Common.EtoForms/)  
 **NanoByte.Common.EtoForms** adds cross-platform GUI controls powered by [Eto.Forms](https://github.com/picoe/Eto).
 
+[![NanoByte.Common.EtoForms.WinForms](https://img.shields.io/nuget/v/NanoByte.Common.EtoForms.WinForms.svg)](https://www.nuget.org/packages/NanoByte.Common.EtoForms.WinForms/)
+[![NanoByte.Common.EtoForms.Gtk](https://img.shields.io/nuget/v/NanoByte.Common.EtoForms.Gtk.svg)](https://www.nuget.org/packages/NanoByte.Common.EtoForms.Gtk/)
+[![NanoByte.Common.EtoForms.Mac](https://img.shields.io/nuget/v/NanoByte.Common.EtoForms.Mac.svg)](https://www.nuget.org/packages/NanoByte.Common.EtoForms.Mac/)  
+**NanoByte.Common.EtoForms.WinForms**, **.Gtk** and **.Mac** add native implementations and styling for these controls on each platform.
+
 ## Building
 
 The source code is in [`src/`](src/), config for building the API documentation is in [`doc/`](doc/) and generated build artifacts are placed in `artifacts/`. The source code does not contain version numbers. Instead the version is determined during CI using [GitVersion](https://gitversion.net/).

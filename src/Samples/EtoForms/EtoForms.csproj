@@ -15,6 +15,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>True</UseWindowsForms>
+    <DefineConstants>$(DefineConstants);WINFORMS</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(OS)'!='Windows_NT'">
     <OutputType>Exe</OutputType>
@@ -22,9 +23,11 @@
   </PropertyGroup>
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <RuntimeIdentifiers>osx-x64;osx-arm64</RuntimeIdentifiers>
+    <DefineConstants>$(DefineConstants);MAC</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
     <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+    <DefineConstants>$(DefineConstants);GTK</DefineConstants>
   </PropertyGroup>
 
   <!-- Dependencies -->
@@ -32,15 +35,15 @@
     <ProjectReference Include="..\..\Common.EtoForms\Common.EtoForms.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(OS)'=='Windows_NT'">
-    <PackageReference Include="Eto.Platform.Windows" Version="2.13.0" />
+    <ProjectReference Include="..\..\Common.EtoForms.WinForms\Common.EtoForms.WinForms.csproj" />
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
-    <PackageReference Include="Eto.Platform.Mac64" Version="2.13.0" />
+    <ProjectReference Include="..\..\Common.EtoForms.Mac\Common.EtoForms.Mac.csproj" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-    <PackageReference Include="Eto.Platform.Gtk" Version="2.13.0" />
+    <ProjectReference Include="..\..\Common.EtoForms.Gtk\Common.EtoForms.Gtk.csproj" />
   </ItemGroup>
 
 </Project>

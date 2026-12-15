@@ -64,6 +64,25 @@ public sealed class MainForm : Form
             }.Show(dropDownButton);
         };
 
+        var splitButton = new DropDownButton
+        {
+            Text = "Split button",
+            Location = new(90, 130),
+            ShowSplit = true,
+            DropDownMenuStrip = new ContextMenuStrip
+            {
+                Items =
+                {
+                    new ToolStripMenuItem("Option 1", null, delegate { Msg.Inform(this, "Option 1", MsgSeverity.Info); }),
+                    new ToolStripMenuItem("Option 2", null, delegate { Msg.Inform(this, "Option 2", MsgSeverity.Info); })
+                }
+            }
+        };
+        splitButton.Click += delegate
+        {
+            Msg.Inform(this, "Main action", MsgSeverity.Info);
+        };
+
         var messageBoxesButton = new Button {Text = "Message boxes", Location = new(10, 160)};
         messageBoxesButton.Click += delegate
         {
@@ -136,7 +155,7 @@ public sealed class MainForm : Form
             }
         };
 
-        Controls.AddRange([progressBar1, progressBar2, outputButton, outputGridButton, treeButton, errorButton, dropDownButton, messageBoxesButton, asyncFormButton, taskButton, touchButton, credentialsButton]);
+        Controls.AddRange([progressBar1, progressBar2, outputButton, outputGridButton, treeButton, errorButton, dropDownButton, splitButton, messageBoxesButton, asyncFormButton, taskButton, touchButton, credentialsButton]);
 
         Shown += async delegate
         {

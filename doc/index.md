@@ -21,3 +21,5 @@ This website documents the [API](xref:NanoByte.Common) of the NanoByte.Common Nu
 - [data binding](xref:NanoByte.Common.Controls).
 
 **[NanoByte.Common.EtoForms](https://www.nuget.org/packages/NanoByte.Common.EtoForms/)** adds cross-platform GUI controls powered by [Eto.Forms](https://github.com/picoe/Eto).
+
+**[NanoByte.Common.EtoForms.WinForms](https://www.nuget.org/packages/NanoByte.Common.EtoForms.WinForms/)**, **[NanoByte.Common.EtoForms.Gtk](https://www.nuget.org/packages/NanoByte.Common.EtoForms.Gtk/)** and **[NanoByte.Common.EtoForms.Mac](https://www.nuget.org/packages/NanoByte.Common.EtoForms.Mac/)** add native implementations and styling for these controls on each platform.

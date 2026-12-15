@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Build config -->
+  <PropertyGroup>
+    <AssemblyName>NanoByte.Common.EtoForms.WinForms</AssemblyName>
+    <RootNamespace>NanoByte.Common</RootNamespace>
+    <Description>Builds upon NanoByte.Common.EtoForms and adds native Windows Forms implementations and styling for its controls.</Description>
+    <TargetFrameworks>net472;net10.0-windows;net11.0-windows</TargetFrameworks>
+    <UseWindowsForms>True</UseWindowsForms>
+    <OutputPath>..\..\artifacts\$(Configuration)\</OutputPath>
+    <SignAssembly>False</SignAssembly>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)'=='net10.0-windows' Or '$(TargetFramework)'=='net11.0-windows'">
+    <!-- Run nullability analysis only on annotated frameworks -->
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <!-- Dependencies -->
+  <ItemGroup>
+    <ProjectReference Include="..\Common.EtoForms\Common.EtoForms.csproj" />
+    <ProjectReference Include="..\Common.WinForms\Common.WinForms.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Eto.Platform.Windows" Version="2.13.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)'=='net472'">
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+  <!-- Global usings -->
+  <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Include="Eto" />
+    <Using Include="Eto.Forms" />
+    <Using Include="Eto.Drawing" />
+  </ItemGroup>
+
+</Project>

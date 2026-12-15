@@ -105,6 +105,18 @@ public sealed class MainForm : Form
             }
         };
 
+        var splitButton = SplitButton.Create();
+        splitButton.Text = "Split button";
+        splitButton.Click += delegate { Msg.Inform(this, "Main action", MsgSeverity.Info); };
+        splitButton.ContextMenu = new ContextMenu
+        {
+            Items =
+            {
+                new ButtonMenuItem((_, _) => Msg.Inform(this, "Option 1", MsgSeverity.Info)) {Text = "Option 1"},
+                new ButtonMenuItem((_, _) => Msg.Inform(this, "Option 2", MsgSeverity.Info)) {Text = "Option 2"}
+            }
+        };
+
         Content = new StackLayout
         {
             Padding = 10,
@@ -122,7 +134,8 @@ public sealed class MainForm : Form
                 inputButton,
                 credentialsButton,
                 platformCredentialsButton,
-                taskButton
+                taskButton,
+                splitButton
             }
         };
 
