@@ -183,6 +183,23 @@ public sealed class FilteredTreeView<T> : Panel where T : INamed
     {
         _treeView.Columns.Clear();
 
+        if (_checkBoxes && CheckBoxTextCell.IsSupported)
+        {
+            // Single column, so that the check box and the text are indented together
+            _treeView.Columns.Add(new GridColumn
+            {
+                Editable = true,
+                Expand = true,
+                AutoSize = false, // Otherwise the first column would be sized to its content instead of filling the width
+                DataCell = new CheckBoxTextCell
+                {
+                    Binding = Binding.Property((Node n) => n.Checked),
+                    TextBinding = Binding.Property((Node n) => n.Text)
+                }
+            });
+            return;
+        }
+
         if (_checkBoxes)
         {
             // Workaround for Eto.WinForms bug

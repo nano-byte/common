@@ -30,6 +30,7 @@ public static class EtoMacPlatformExtensions
             #endregion
 
             platform.Add<SplitButton.IHandler>(() => new SplitButtonMacHandler());
+            platform.Add<CheckBoxTextCell.IHandler>(() => new CheckBoxTextCellMacHandler());
             AddStyles();
             return platform;
         }

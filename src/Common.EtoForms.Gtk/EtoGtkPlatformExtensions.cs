@@ -31,6 +31,7 @@ public static class EtoGtkPlatformExtensions
             #endregion
 
             platform.Add<SplitButton.IHandler>(() => new SplitButtonGtkHandler());
+            platform.Add<CheckBoxTextCell.IHandler>(() => new CheckBoxTextCellGtkHandler());
             AddStyles();
             return platform;
         }
