@@ -23,7 +23,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
 
     private void OnSelectedEntryChanged()
     {
-        if (!_suppressEvents && Visible) SelectedEntryChanged?.Invoke(this, EventArgs.Empty);
+        if (!_suppressEvents) SelectedEntryChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     private void OnSelectionConfirmed()
     {
         // Only confirm if the user actually selected something
-        if (!_suppressEvents && Visible && SelectionConfirmed != null && _selectedEntry != null) SelectionConfirmed(this, EventArgs.Empty);
+        if (!_suppressEvents && SelectionConfirmed != null && _selectedEntry != null) SelectionConfirmed(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -46,7 +46,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
 
     private void OnCheckedEntriesChanged()
     {
-        if (!_suppressEvents && Visible) CheckedEntriesChanged?.Invoke(this, EventArgs.Empty);
+        if (!_suppressEvents) CheckedEntriesChanged?.Invoke(this, EventArgs.Empty);
     }
     #endregion
 
