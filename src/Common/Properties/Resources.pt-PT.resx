@@ -187,7 +187,7 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="MaxElementsExceeded" xml:space="preserve">
-    <value>O número máximo de elementos na coleção foi excedido.</value>
+    <value>Foi excedido o número máximo de elementos na coleção.</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="MissingDispatchAction" xml:space="preserve">
@@ -240,6 +240,10 @@
   </data>
   <data name="RedoNotAvailable" xml:space="preserve">
     <value>Este comando não pode ser executado novamente até que o comando «Desfazer» tenha sido executado.</value>
+    <comment>Automatically translated.</comment>
+  </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Memorizar credenciais</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="ResetValue" xml:space="preserve">

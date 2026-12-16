@@ -211,7 +211,7 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="OnlyAvailableOnWindows" xml:space="preserve">
-    <value>Deze methode is alleen beschikbaar op Windows.</value>
+    <value>Deze methode is alleen beschikbaar in Windows.</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="Password" xml:space="preserve">
@@ -240,6 +240,10 @@
   </data>
   <data name="RedoNotAvailable" xml:space="preserve">
     <value>Deze opdracht kan pas opnieuw worden uitgevoerd nadat de opdracht 'ongedaan maken' is uitgevoerd.</value>
+    <comment>Automatically translated.</comment>
+  </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Inloggegevens onthouden</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="ResetValue" xml:space="preserve">

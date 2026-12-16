@@ -242,6 +242,10 @@
     <value>Эта команда не может быть выполнена повторно до тех пор, пока не будет выполнена команда «Отменить».</value>
     <comment>Automatically translated.</comment>
   </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Запоминать учетные данные</value>
+    <comment>Automatically translated.</comment>
+  </data>
   <data name="ResetValue" xml:space="preserve">
     <value>&amp;Сбросить значение</value>
     <comment>Manually overriden.</comment>
