@@ -30,6 +30,7 @@ public static class EtoWinFormsPlatformExtensions
             #endregion
 
             platform.Add<SplitButton.IHandler>(() => new SplitButtonWinFormsHandler());
+            platform.Add<IFilteredTreeViewFactory>(() => new FilteredTreeViewWinFormsFactory());
             AddStyles();
             return platform;
         }

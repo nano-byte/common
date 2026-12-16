@@ -134,6 +134,22 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     /// <see cref="CheckedEntries"/>
     [DefaultValue(false), Description("Controls whether check boxes are displayed for every entry.")]
     public bool CheckBoxes { get => treeView.CheckBoxes; set => treeView.CheckBoxes = value; }
+
+    private Func<T, ContextMenuStrip?>? _contextMenuProvider;
+
+    /// <summary>
+    /// Provides the context menus for entries; <c>null</c> to use <see cref="IContextMenu"/>.
+    /// </summary>
+    [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Func<T, ContextMenuStrip?>? ContextMenuProvider
+    {
+        get => _contextMenuProvider;
+        set
+        {
+            _contextMenuProvider = value;
+            UpdateList();
+        }
+    }
     #endregion
 
     #region Constructor
@@ -273,7 +289,9 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         }
 
         // Attach the context menu if one is set
-        var contextMenu = (entry as IContextMenu)?.GetContextMenu();
+        var contextMenu = _contextMenuProvider is {} provider
+            ? provider(entry)
+            : (entry as IContextMenu)?.GetContextMenu();
         if (contextMenu != null) finalNode.ContextMenuStrip = contextMenu;
 
         return finalNode;
