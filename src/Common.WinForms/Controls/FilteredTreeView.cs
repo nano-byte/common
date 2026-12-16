@@ -96,7 +96,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         set
         {
             _selectedEntry = value;
-            UpdateList();
+            RebuildTree(keepScrollPosition: false); // Let the tree scroll to the new selection
             OnSelectedEntryChanged();
         }
     }
@@ -171,7 +171,13 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     /// Updates the filtered <see cref="TreeView"/> representation of <see cref="Nodes"/>.
     /// </summary>
     /// <remarks>Called automatically internally.</remarks>
-    public void UpdateList(object? sender = null)
+    public void UpdateList(object? sender = null) => RebuildTree(keepScrollPosition: true);
+
+    /// <summary>
+    /// Updates the filtered <see cref="TreeView"/> representation of <see cref="Nodes"/>.
+    /// </summary>
+    /// <param name="keepScrollPosition"><c>true</c> to keep the same node at the top of the view; <c>false</c> to keep the selected node visible instead.</param>
+    private void RebuildTree(bool keepScrollPosition)
     {
         // Suppress events to prevent infinite loops
         _suppressEvents = true;
@@ -181,11 +187,12 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             // Remember the view state so that rebuilding the tree does not disturb the user
             var expandedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             GetExpandedKeys(treeView.Nodes, expandedKeys);
-            string? topKey = treeView.TopNode?.Name;
+            string? topKey = keepScrollPosition ? treeView.TopNode?.Name : null;
 
             treeView.Nodes.Clear();
             if (_nodes != null)
             {
+                TreeNode? selectedNode = null;
                 foreach (T entry in _nodes)
                 {
                     // The currently selected entry and checked entries are always visible
@@ -193,7 +200,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
                     if ((_selectedEntry != null && entry.Name == _selectedEntry.Name) || _checkedEntries.Contains(entry))
                     {
                         _selectedEntry = entry; // Fix problems that might arise from using clones
-                        treeView.SelectedNode = AddTreeNode(entry);
+                        selectedNode = AddTreeNode(entry);
                     }
                     // List all nodes if there is no filter
                     else if (string.IsNullOrEmpty(textSearch.Text))
@@ -208,6 +215,9 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
                 // Automatically expand nodes based on the filtering
                 if (!string.IsNullOrEmpty(textSearch.Text))
                     ExpandNodes(treeView.Nodes, fullNameExpand: true);
+
+                // Select only after expanding, since expanding nodes above the selection could push it out of view again
+                if (selectedNode != null) treeView.SelectedNode = selectedNode;
 
                 if (topKey != null)
                 {
