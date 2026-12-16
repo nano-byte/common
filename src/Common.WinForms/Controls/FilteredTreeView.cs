@@ -147,7 +147,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         set
         {
             _contextMenuProvider = value;
-            UpdateList();
+            UpdateList(); // Discard menus already attached by the previous provider
         }
     }
     #endregion
@@ -157,6 +157,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     {
         InitializeComponent();
         textSearch.HintText = Resources.Search;
+        treeView.NodeMouseClick += treeView_NodeMouseClick;
     }
     #endregion
 
@@ -174,8 +175,35 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         if (e.KeyCode == Keys.Enter) OnSelectionConfirmed();
     }
 
+    private void treeView_NodeMouseClick(object? sender, TreeNodeMouseClickEventArgs e)
+    {
+        // Select the node on right-click too, so that context menu actions apply to it
+        // This also attaches the context menu, since the TreeView only checks for one after raising this event
+        if (e.Button == MouseButtons.Right && e.Node != null) treeView.SelectedNode = e.Node;
+    }
+
+    /// <summary>Nodes for which <see cref="AttachContextMenu"/> has already requested a context menu.</summary>
+    private readonly HashSet<TreeNode> _contextMenuNodes = [];
+
+    /// <summary>
+    /// Attaches the context menu for the entry represented by a node, if it has one, so that the <see cref="TreeView"/> can show it.
+    /// </summary>
+    [SuppressMessage("ReSharper", "SuspiciousTypeConversion.Global")]
+    private void AttachContextMenu(TreeNode? node)
+    {
+        if (node == null || _nodes == null || !_nodes.Contains(node.Name)) return;
+        if (!_contextMenuNodes.Add(node)) return;
+
+        var entry = _nodes[node.Name];
+        node.ContextMenuStrip = _contextMenuProvider is {} provider
+            ? provider(entry)
+            : (entry as IContextMenu)?.GetContextMenu();
+    }
+
     private void treeView_AfterSelect(object? sender, TreeViewEventArgs e)
     {
+        AttachContextMenu(treeView.SelectedNode);
+
         string? name = treeView.SelectedNode?.Name;
 
         // Don't use the property, to prevent a loop
@@ -206,6 +234,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             string? topKey = keepScrollPosition ? treeView.TopNode?.Name : null;
 
             treeView.Nodes.Clear();
+            _contextMenuNodes.Clear();
             if (_nodes != null)
             {
                 TreeNode? selectedNode = null;
@@ -288,12 +317,6 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             finalNode.NodeFont = _boldFont ??= new Font(treeView.Font, FontStyle.Bold);
         }
 
-        // Attach the context menu if one is set
-        var contextMenu = _contextMenuProvider is {} provider
-            ? provider(entry)
-            : (entry as IContextMenu)?.GetContextMenu();
-        if (contextMenu != null) finalNode.ContextMenuStrip = contextMenu;
-
         return finalNode;
     }
     #endregion
@@ -375,6 +398,5 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         // Raise the event only once for the node the user checked, not for every descendant checked programmatically
         if (e.Action != TreeViewAction.Unknown) OnCheckedEntriesChanged();
     }
-
     #endregion
 }
