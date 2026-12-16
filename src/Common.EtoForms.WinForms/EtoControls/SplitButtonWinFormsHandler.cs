@@ -9,7 +9,7 @@ namespace NanoByte.Common.EtoControls;
 /// <summary>
 /// Shows <see cref="SplitButton"/>s as Windows Forms <see cref="DropDownButton"/>s.
 /// </summary>
-public class SplitButtonWinFormsHandler : ButtonHandler<DropDownButton, SplitButton, Button.ICallback>, SplitButton.IHandler
+internal class SplitButtonWinFormsHandler : ButtonHandler<DropDownButton, SplitButton, Button.ICallback>, SplitButton.IHandler
 {
     /// <inheritdoc/>
     protected override DropDownButton CreateControl()

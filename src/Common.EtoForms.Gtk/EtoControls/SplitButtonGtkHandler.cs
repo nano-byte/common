@@ -8,7 +8,7 @@ namespace NanoByte.Common.EtoControls;
 /// <summary>
 /// Shows <see cref="SplitButton"/>s as a GTK button linked to a second button with an arrow that opens the menu.
 /// </summary>
-public class SplitButtonGtkHandler : ButtonHandler, SplitButton.IHandler
+internal class SplitButtonGtkHandler : ButtonHandler, SplitButton.IHandler
 {
     private Gtk.Box? _box;
 

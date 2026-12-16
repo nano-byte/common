@@ -14,7 +14,7 @@ namespace NanoByte.Common.EtoControls;
 /// <summary>
 /// Shows <see cref="SplitButton"/>s as a native <c>NSComboButton</c>.
 /// </summary>
-public class SplitButtonMacHandler : MacControl<NSControl, SplitButton, Button.ICallback>, SplitButton.IHandler
+internal class SplitButtonMacHandler : MacControl<NSControl, SplitButton, Button.ICallback>, SplitButton.IHandler
 {
     /// <inheritdoc/>
     protected override NSControl CreateControl()
