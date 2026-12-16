@@ -13,6 +13,7 @@ public class Wizard : Dialog<bool>
     private readonly Button _buttonBack = new() {Text = Resources.Back, Visible = false};
     private readonly Button _buttonNext = new() {Text = Resources.Next, Visible = false};
     private readonly Button _buttonCancel = new() {Text = Resources.Cancel};
+    private readonly StackLayout _buttonArea;
 
     /// <summary>Pages visited so far, for going back.</summary>
     private readonly Stack<WizardPage> _history = new();
@@ -39,13 +40,22 @@ public class Wizard : Dialog<bool>
         _buttonCancel.Click += delegate { Close(); };
         AbortButton = _buttonCancel;
 
-        var buttonBar = new StackLayout
+        _buttonArea = new StackLayout
         {
-            Orientation = Orientation.Horizontal,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Spacing = 6,
-            Padding = new(12, 10),
-            Items = {new StackLayoutItem(null, expand: true), _buttonBack, _buttonNext, _buttonCancel}
+            Orientation = Orientation.Vertical,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Items =
+            {
+                new Panel {Height = 1, BackgroundColor = SystemColors.DisabledText},
+                new StackLayout
+                {
+                    Orientation = Orientation.Horizontal,
+                    VerticalContentAlignment = VerticalAlignment.Center,
+                    Spacing = 6,
+                    Padding = new(12, 10),
+                    Items = {new StackLayoutItem(null, expand: true), _buttonBack, _buttonNext, _buttonCancel}
+                }
+            }
         };
 
         Content = new StackLayout
@@ -68,13 +78,9 @@ public class Wizard : Dialog<bool>
                         }
                     }
                 }, expand: true),
-                new Panel {Height = 1, BackgroundColor = SystemColors.DisabledText},
-                buttonBar
+                _buttonArea
             }
         };
-
-        // Keep the button bar's height even while all buttons are hidden
-        LoadComplete += delegate { buttonBar.Height = (int)Math.Ceiling(_buttonCancel.GetPreferredSize().Height) + buttonBar.Padding.Vertical; };
 
         Shown += delegate
         {
@@ -145,7 +151,7 @@ public class Wizard : Dialog<bool>
 
         UpdateButtons();
 
-        if (_buttonNext.Visible && _buttonNext.Enabled) _buttonNext.Focus();
+        if (_buttonNext is { Visible: true, Enabled: true }) _buttonNext.Focus();
     }
 
     private void OnPageChanged(object? sender, EventArgs e)
@@ -158,11 +164,13 @@ public class Wizard : Dialog<bool>
     {
         if (CurrentPage is not {} page) return;
 
-        _buttonBack.Visible = page.AllowBack && _history.Count != 0;
+        bool showBack = page.AllowBack && _history.Count != 0;
+        _buttonBack.Visible = showBack;
         _buttonNext.Visible = page.ShowNext;
         _buttonNext.Enabled = page.AllowNext;
         _buttonNext.Text = page.IsFinishPage ? Resources.Finish : Resources.Next;
         _buttonCancel.Visible = page.ShowCancel;
+        _buttonArea.Visible = showBack || page.ShowNext || page.ShowCancel;
         AbortButton = page.ShowCancel ? _buttonCancel : null;
         Closeable = page.ShowCancel;
         DefaultButton = page is {ShowNext: true, AllowNext: true} ? _buttonNext : null;
