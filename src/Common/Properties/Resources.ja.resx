@@ -242,6 +242,10 @@
     <value>「元に戻す」コマンドを実行するまでは、このコマンドを再度実行することはできません。</value>
     <comment>Automatically translated.</comment>
   </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>認証情報を記憶する</value>
+    <comment>Automatically translated.</comment>
+  </data>
   <data name="ResetValue" xml:space="preserve">
     <value>値をリセット</value>
     <comment>Manually overriden.</comment>

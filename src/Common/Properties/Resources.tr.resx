@@ -242,6 +242,10 @@
     <value>Geri alma komutu işlenene kadar bu komut yeniden yürütülemez.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Giriş bilgilerini hatırla</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="ResetValue" xml:space="preserve">
     <value>&amp;Değeri sıfırla</value>
     <comment>Manually overriden.</comment>

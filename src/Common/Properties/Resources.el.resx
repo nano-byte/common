@@ -242,6 +242,10 @@
     <value>Αυτή η εντολή δεν μπορεί να εκτελεστεί ξανά έως ότου η εντολή της αναίρεσης έχει εκτελεστεί.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Απομνημόνευση διαπιστευτηρίων</value>
+    <comment>Automatically translated.</comment>
+  </data>
   <data name="ResetValue" xml:space="preserve">
     <value>Επαναφορά τιμής</value>
     <comment>Manually overriden.</comment>

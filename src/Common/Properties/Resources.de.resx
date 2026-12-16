@@ -242,6 +242,10 @@
     <value>Dieser Befehl kann erst wiederholt werden, wenn der Befehl zum Rückgängigmachen ausgeführt wurde.</value>
     <comment>Manually overriden.</comment>
   </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Anmeldedaten speichern</value>
+    <comment>Manually overriden.</comment>
+  </data>
   <data name="ResetValue" xml:space="preserve">
     <value>Wert &amp;zurücksetzen</value>
     <comment>Manually overriden.</comment>
