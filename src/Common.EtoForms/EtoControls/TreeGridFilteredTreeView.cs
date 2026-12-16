@@ -477,14 +477,8 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
         if (color != default)
         {
             e.ForegroundColor = Color.FromArgb(color.R, color.G, color.B, color.A);
-            e.Font = _boldFont ??= MakeBoldFont();
+            e.Font = _boldFont ??= SystemFonts.Bold();
         }
-    }
-
-    private static Font MakeBoldFont()
-    {
-        var baseFont = SystemFonts.Default();
-        return new Font(baseFont.Family, baseFont.Size, FontStyle.Bold);
     }
     #endregion
 
