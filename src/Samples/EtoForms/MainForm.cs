@@ -55,6 +55,9 @@ public sealed class MainForm : Form
             OutputTreeBox.Show(this, "Test", data);
         };
 
+        var checkedTreeButton = new Button {Text = "Tree with check boxes"};
+        checkedTreeButton.Click += delegate { ShowCheckedTree(); };
+
         var errorButton = new Button {Text = "Error"};
         errorButton.Click += delegate
         {
@@ -138,6 +141,7 @@ public sealed class MainForm : Form
                 outputButton,
                 gridButton,
                 treeButton,
+                checkedTreeButton,
                 errorButton,
                 inputButton,
                 credentialsButton,
@@ -190,9 +194,38 @@ public sealed class MainForm : Form
         }
     }
 
-    private sealed class TreeEntry : INamed, IHighlightColor
+    /// <summary>
+    /// Shows a <see cref="FilteredTreeView{T}"/> with check boxes, along with the state it reports via its events.
+    /// </summary>
+    private void ShowCheckedTree()
+    {
+        var data = new NamedCollection<TreeEntry>();
+        for (int group = 1; group <= 8; group++)
+        {
+            for (int item = 1; item <= 6; item++)
+                data.Add(new() {Name = $"Group {group}|Sub {item % 2}|Item {group}.{item}", HighlightColor = item == 1 ? System.Drawing.Color.Green : default});
+        }
+
+        var treeView = new FilteredTreeView<TreeEntry> {CheckBoxes = true, Nodes = data};
+        treeView.SelectionConfirmed += delegate { Msg.Inform(this, $"Confirmed: {treeView.SelectedEntry?.Name}", MsgSeverity.Info); };
+
+        using var dialog = new Dialog
+        {
+            Title = "Tree with check boxes",
+            Padding = 10,
+            Resizable = true,
+            ClientSize = new Size(420, 420),
+            Content = treeView
+        };
+        dialog.ShowModal(this);
+    }
+
+    private sealed class TreeEntry : INamed, IHighlightColor, IContextMenu
     {
         public string Name { get; set; } = "";
         public System.Drawing.Color HighlightColor { get; init; }
+
+        public ContextMenu GetContextMenu()
+            => new(new ButtonMenuItem((_, _) => Msg.Inform(null, $"Context menu for {Name}", MsgSeverity.Info)) {Text = $"Show {Name}"});
     }
 }
