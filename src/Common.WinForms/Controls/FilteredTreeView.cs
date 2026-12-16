@@ -252,6 +252,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
                         AddTreeNode(entry);
                 }
 
+                CheckFullyCheckedParents(treeView.Nodes);
                 RestoreExpandedKeys(treeView.Nodes, expandedKeys);
 
                 // Automatically expand nodes based on the filtering
@@ -378,6 +379,23 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     #endregion
 
     #region Checkbox control
+    /// <summary>
+    /// Checks intermediate nodes whose children are all checked, since only the entries themselves are remembered in <see cref="CheckedEntries"/>.
+    /// </summary>
+    /// <param name="subTree">The current <see cref="TreeNodeCollection"/> used in recursion</param>
+    /// <returns><c>true</c> if all nodes in <paramref name="subTree"/> are checked.</returns>
+    private bool CheckFullyCheckedParents(TreeNodeCollection subTree)
+    {
+        bool allChecked = true;
+        foreach (var node in subTree.OfType<TreeNode>())
+        {
+            bool childrenChecked = node.Nodes.Count != 0 && CheckFullyCheckedParents(node.Nodes);
+            if (childrenChecked && !node.Checked && _nodes?.Contains(node.Name) != true) node.Checked = true;
+            allChecked &= node.Checked;
+        }
+        return allChecked;
+    }
+
     private void treeView_AfterCheck(object? sender, TreeViewEventArgs e)
     {
         // Checking a parent will check all its children

@@ -254,6 +254,7 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
                         AddTreeNode(root, entry);
                 }
 
+                CheckFullyCheckedParents(root);
                 RestoreExpandedKeys(expandedKeys);
 
                 // Automatically expand nodes based on the filtering
@@ -426,6 +427,23 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
     #endregion
 
     #region Checkbox control
+    /// <summary>
+    /// Checks intermediate nodes whose children are all checked, since only the entries themselves are remembered in <see cref="_checkedEntries"/>.
+    /// </summary>
+    /// <param name="subTree">The current collection used in recursion.</param>
+    /// <returns><c>true</c> if all nodes in <paramref name="subTree"/> are checked.</returns>
+    private static bool CheckFullyCheckedParents(TreeGridItemCollection subTree)
+    {
+        bool allChecked = true;
+        foreach (var node in subTree.OfType<Node>())
+        {
+            bool childrenChecked = node.Children.Count != 0 && CheckFullyCheckedParents(node.Children);
+            if (childrenChecked && node.Entry == null) node.Checked = node.AppliedCheck = true;
+            allChecked &= node.Checked ?? false;
+        }
+        return allChecked;
+    }
+
     private void OnCellEdited(object? sender, GridViewCellEventArgs e)
     {
         if (e.Item is not Node node) return;
