@@ -240,18 +240,15 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
                 TreeNode? selectedNode = null;
                 foreach (T entry in _nodes)
                 {
-                    // The currently selected entry and checked entries are always visible
+                    // The currently selected entry is always visible
                     // Note: Compare name to handle cloned entries
-                    if ((_selectedEntry != null && entry.Name == _selectedEntry.Name) || _checkedEntries.Contains(entry))
+                    if (_selectedEntry != null && entry.Name == _selectedEntry.Name)
                     {
                         _selectedEntry = entry; // Fix problems that might arise from using clones
                         selectedNode = AddTreeNode(entry);
                     }
-                    // List all nodes if there is no filter
-                    else if (string.IsNullOrEmpty(textSearch.Text))
-                        AddTreeNode(entry);
-                    // Only list nodes that match the filter
-                    else if (entry.Name.ContainsIgnoreCase(textSearch.Text))
+                    // Checked entries are always visible, others only if they match the filter (if any)
+                    else if (_checkedEntries.Contains(entry) || string.IsNullOrEmpty(textSearch.Text) || entry.Name.ContainsIgnoreCase(textSearch.Text))
                         AddTreeNode(entry);
                 }
 

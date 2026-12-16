@@ -242,18 +242,15 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
             {
                 foreach (T entry in _nodes)
                 {
-                    // The currently selected entry and checked entries are always visible
+                    // The currently selected entry is always visible
                     // Note: Compare name to handle cloned entries
-                    if ((_selectedEntry != null && entry.Name == _selectedEntry.Name) || _checkedEntries.Contains(entry))
+                    if (_selectedEntry != null && entry.Name == _selectedEntry.Name)
                     {
                         _selectedEntry = entry; // Fix problems that might arise from using clones
                         selectedNode = AddTreeNode(root, entry);
                     }
-                    // List all nodes if there is no filter
-                    else if (string.IsNullOrEmpty(_searchBox.Text))
-                        AddTreeNode(root, entry);
-                    // Only list nodes that match the filter
-                    else if (entry.Name.ContainsIgnoreCase(_searchBox.Text))
+                    // Checked entries are always visible, others only if they match the filter (if any)
+                    else if (_checkedEntries.Contains(entry) || string.IsNullOrEmpty(_searchBox.Text) || entry.Name.ContainsIgnoreCase(_searchBox.Text))
                         AddTreeNode(root, entry);
                 }
 
