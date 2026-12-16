@@ -342,8 +342,11 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             T entry = Nodes[e.Node.Name];
             if (e.Node.Checked) _checkedEntries.Add(entry);
             else _checkedEntries.Remove(entry);
-            OnCheckedEntriesChanged();
         }
+
+        // Raise the event only once for the node the user checked, not for every descendant checked programmatically
+        if (e.Action != TreeViewAction.Unknown) OnCheckedEntriesChanged();
     }
+
     #endregion
 }
