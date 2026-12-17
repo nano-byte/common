@@ -14,7 +14,7 @@ public sealed class MainForm : Form
     public MainForm()
     {
         Title = "NanoByte.Common.EtoForms Sample";
-        ClientSize = new Size(420, 500);
+        ClientSize = new Size(420, 600);
 
         var progressBar = new TaskProgressBar();
         var taskControl = new TaskControl {TaskName = "Background work"};
