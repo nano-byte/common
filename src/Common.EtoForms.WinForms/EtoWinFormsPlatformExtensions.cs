@@ -42,6 +42,11 @@ public static class EtoWinFormsPlatformExtensions
         {
             if (_stylesAdded) return;
 
+#if NETFRAMEWORK
+            Style.Add<FormHandler>(null, handler => handler.Control.Font = Drawing.DefaultFonts.Modern);
+            Style.Add<DialogHandler>(null, handler => handler.Control.Font = Drawing.DefaultFonts.Modern);
+#endif
+
             ButtonHandler.DefaultMinimumSize = new(85, 23);
             Style.Add<ButtonHandler>(null, handler => handler.Control.UseVisualStyleBackColor = true);
             Style.Add<SplitButtonWinFormsHandler>(null, handler => handler.Control.UseVisualStyleBackColor = true);
