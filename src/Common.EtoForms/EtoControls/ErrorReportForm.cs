@@ -59,7 +59,7 @@ public sealed class ErrorReportForm : Dialog
         DefaultButton = _reportButton;
         AbortButton = _cancelButton;
 
-        this.CenterOnScreenIfOwnerless();
+        this.CenterOnScreen();
         this.PreventPinning();
     }
 

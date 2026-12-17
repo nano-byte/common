@@ -39,22 +39,6 @@ public static class WindowExtensions
         }
 
         /// <summary>
-        /// Centers a window on the screen when it is loaded, unless it has an <see cref="Window.Owner"/>.
-        /// </summary>
-        /// <remarks>Windows without an owner are otherwise placed at the top-left corner of the screen on some platforms.</remarks>
-        public void CenterOnScreenIfOwnerless()
-        {
-            #region Sanity checks
-            if (window == null) throw new ArgumentNullException(nameof(window));
-            #endregion
-
-            window.Load += delegate
-            {
-                if (window.Owner == null) window.CenterOnScreen();
-            };
-        }
-
-        /// <summary>
         /// Prevents a window from being pinned to the Windows taskbar.
         /// </summary>
         /// <remarks>Does nothing on platforms other than Windows 7 or newer.</remarks>
