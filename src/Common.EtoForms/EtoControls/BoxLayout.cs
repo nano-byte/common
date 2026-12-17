@@ -136,12 +136,32 @@ internal static class BoxLayout
         /// </summary>
         public void ShowBox(Control? owner)
         {
-            dialog.ShowInTaskbar = owner == null;
-            dialog.CenterOnScreenIfOwnerless();
-            dialog.PreventPinning();
-
-            if (owner == null) dialog.ShowModal();
+            if (owner == null)
+            {
+                dialog.ShowInTaskbar = true;
+                dialog.PreventPinning();
+                dialog.CenterOnScreen();
+                dialog.ShowModal();
+            }
             else dialog.ShowModal(owner);
+        }
+    }
+
+    extension<T>(Dialog<T> dialog)
+    {
+        /// <summary>
+        /// Shows a dialog modally, centered on the screen if there is no <paramref name="owner"/>.
+        /// </summary>
+        public T ShowBox(Control? owner)
+        {
+            if (owner == null)
+            {
+                dialog.ShowInTaskbar = true;
+                dialog.PreventPinning();
+                dialog.CenterOnScreen();
+                return dialog.ShowModal();
+            }
+            else return dialog.ShowModal(owner);
         }
     }
 }

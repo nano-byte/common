@@ -70,9 +70,7 @@ public static class InputBox
         dialog.DefaultButton = okButton;
         dialog.AbortButton = cancelButton;
         dialog.FitContentHeight(400);
-        dialog.CenterOnScreenIfOwnerless();
-        dialog.PreventPinning();
 
-        return owner == null ? dialog.ShowModal() : dialog.ShowModal(owner);
+        return dialog.ShowBox(owner);
     }
 }
