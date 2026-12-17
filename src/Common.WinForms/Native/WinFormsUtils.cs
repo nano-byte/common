@@ -42,6 +42,20 @@ public static class WinFormsUtils
             if (!WindowsUtils.IsWindows) return;
             PInvoke.SetForegroundWindow((HWND)form.Handle);
         }
+
+        /// <summary>
+        /// Prevents a window from being pinned to the Windows taskbar.
+        /// </summary>
+        public void PreventPinning()
+        {
+            #region Sanity checks
+            if (form == null) throw new ArgumentNullException(nameof(form));
+            #endregion
+
+            if (!WindowsUtils.IsWindows7) return;
+            if (form.IsHandleCreated) WindowsTaskbar.PreventPinning(form.Handle);
+            else form.HandleCreated += delegate { WindowsTaskbar.PreventPinning(form.Handle); };
+        }
     }
 
     /// <summary>
