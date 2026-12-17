@@ -32,8 +32,7 @@ public static class ErrorBox
             {
                 Title = BoxLayout.AppName,
                 Padding = 10,
-                Resizable = true,
-                Closeable = false
+                Resizable = true
             };
 
             var layout = new StackLayout
