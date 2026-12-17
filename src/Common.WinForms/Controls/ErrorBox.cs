@@ -14,7 +14,6 @@ public sealed partial class ErrorBox : Form
     {
         InitializeComponent();
         Font = DefaultFonts.Modern;
-        HandleCreated += delegate { WindowsTaskbar.PreventPinning(Handle); };
     }
 
     /// <summary>
@@ -45,14 +44,13 @@ public sealed partial class ErrorBox : Form
                 {
                     Rtf = log?.ToString(),
                     Visible = log is {IsEmpty: false}
-                },
-                ShowInTaskbar = owner == null
+                }
             };
 
             // ReSharper disable once AccessToDisposedClosure
             errorBox.Shown += delegate { errorBox.SetForegroundWindow(); };
 
-            errorBox.ShowDialog(owner);
+            errorBox.ShowBox(owner);
         }
         catch (Exception ex)
         {

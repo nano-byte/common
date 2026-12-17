@@ -1,8 +1,6 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
-using NanoByte.Common.Native;
-
 namespace NanoByte.Common.Controls;
 
 /// <summary>
@@ -14,7 +12,6 @@ public sealed partial class OutputGridBox : Form
     {
         InitializeComponent();
         Font = DefaultFonts.Modern;
-        HandleCreated += delegate { WindowsTaskbar.PreventPinning(Handle); };
         dataGrid.DisableSorting();
     }
 
@@ -37,14 +34,9 @@ public sealed partial class OutputGridBox : Form
         if (data == null) throw new ArgumentNullException(nameof(data));
         #endregion
 
-        using var dialog = new OutputGridBox
-        {
-            Text = title,
-            ShowInTaskbar = owner == null
-        };
+        using var dialog = new OutputGridBox {Text = title};
         dialog.SetData(data);
-
-        dialog.ShowDialog(owner);
+        dialog.ShowBox(owner);
     }
 
     /// <summary>

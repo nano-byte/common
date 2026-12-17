@@ -36,10 +36,9 @@ public sealed partial class InputBox : Form
         {
             Text = title,
             labelPrompt = {Text = prompt.ToNativeNewLine()},
-            textInput = {Text = defaultText, UseSystemPasswordChar = password},
-            ShowInTaskbar = (owner == null)
+            textInput = {Text = defaultText, UseSystemPasswordChar = password}
         };
-        return (inputBox.ShowDialog(owner) == DialogResult.OK) ? inputBox.textInput.Text : null;
+        return (inputBox.ShowBox(owner) == DialogResult.OK) ? inputBox.textInput.Text : null;
     }
 
     private void InputBox_DragDrop(object? sender, DragEventArgs e)

@@ -14,7 +14,6 @@ public sealed partial class OutputBox : Form
     {
         InitializeComponent();
         Font = DefaultFonts.Modern;
-        HandleCreated += delegate { WindowsTaskbar.PreventPinning(Handle); };
     }
 
     /// <summary>
@@ -34,11 +33,10 @@ public sealed partial class OutputBox : Form
         {
             Text = Application.ProductName,
             labelTitle = {Text = title},
-            textMessage = {Text = message.ToNativeNewLine().TrimEnd(Environment.NewLine.ToCharArray())},
-            ShowInTaskbar = owner == null
+            textMessage = {Text = message.ToNativeNewLine().TrimEnd(Environment.NewLine.ToCharArray())}
         };
         // ReSharper disable once AccessToDisposedClosure
         outputBox.Shown += delegate { outputBox.SetForegroundWindow(); };
-        outputBox.ShowDialog(owner);
+        outputBox.ShowBox(owner);
     }
 }
