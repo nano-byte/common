@@ -508,6 +508,7 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
         if (menu != null)
         {
             e.Handled = true;
+            menu.Closed += delegate { Application.Instance.AsyncInvoke(menu.Dispose); };
             menu.Show(_treeView);
         }
     }

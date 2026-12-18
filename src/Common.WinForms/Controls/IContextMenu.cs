@@ -12,5 +12,6 @@ public interface IContextMenu
     /// <summary>
     /// Returns the context menu for this object; can be <c>null</c>.
     /// </summary>
+    /// <remarks>The caller takes ownership of the menu and disposes it when it is no longer needed, so return a new instance each time.</remarks>
     ContextMenuStrip? GetContextMenu();
 }

@@ -140,6 +140,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     /// <summary>
     /// Provides the context menus for entries; <c>null</c> to use <see cref="IContextMenu"/>.
     /// </summary>
+    /// <remarks>The control disposes the menus when it rebuilds the tree, so return a new instance each time.</remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Func<T, ContextMenuStrip?>? ContextMenuProvider
     {
@@ -200,6 +201,22 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             : (entry as IContextMenu)?.GetContextMenu();
     }
 
+    /// <summary>
+    /// Disposes the context menus attached by <see cref="AttachContextMenu"/>.
+    /// </summary>
+    /// <param name="deferred"><c>true</c> to dispose them once pending messages have been processed, since one of the menus may currently be running an action (that caused a rebuild).</param>
+    private void DisposeContextMenus(bool deferred)
+    {
+        foreach (var node in _contextMenuNodes)
+        {
+            if (node.ContextMenuStrip is not {} menu) continue;
+            node.ContextMenuStrip = null;
+            if (deferred && IsHandleCreated) BeginInvoke(menu.Dispose);
+            else menu.Dispose();
+        }
+        _contextMenuNodes.Clear();
+    }
+
     private void treeView_AfterSelect(object? sender, TreeViewEventArgs e)
     {
         AttachContextMenu(treeView.SelectedNode);
@@ -233,8 +250,8 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             GetExpandedKeys(treeView.Nodes, expandedKeys);
             string? topKey = keepScrollPosition ? treeView.TopNode?.Name : null;
 
+            DisposeContextMenus(deferred: true);
             treeView.Nodes.Clear();
-            _contextMenuNodes.Clear();
             if (_nodes != null)
             {
                 TreeNode? selectedNode = null;
