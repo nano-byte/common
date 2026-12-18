@@ -20,7 +20,7 @@
     },
     {
       "matchPackagePatterns": ["docfx", "SourceLink"],
-      "matchPackageNames": ["System.ValueTuple", "JetBrains.Annotations", "CsWin32"],
+      "matchPackageNames": ["System.ValueTuple", "JetBrains.Annotations", "Microsoft.Windows.CsWin32"],
       "automerge": true,
       "automergeType": "branch"
     },
