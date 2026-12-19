@@ -1,6 +1,7 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using NanoByte.Common.Native;
 using NanoByte.Common.Threading;
 
 namespace NanoByte.Common.Storage;
@@ -77,6 +78,8 @@ public sealed class AtomicWrite : IDisposable
 
     [MustDisposeResource]
     internal static IDisposable Lock(string path)
-        => new MutexLock("atomic-file-" + path.GetStableHashCode());
+        => UnixUtils.IsUnix
+            ? new Disposable(() => {})
+            : new MutexLock("atomic-file-" + path.GetStableHashCode());
 }
 
