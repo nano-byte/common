@@ -35,7 +35,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     private void OnSelectionConfirmed()
     {
         // Only confirm if the user actually selected something
-        if (!_suppressEvents && SelectionConfirmed != null && _selectedEntry != null) SelectionConfirmed(this, EventArgs.Empty);
+        if (!_suppressEvents && SelectionConfirmed != null && _model.SelectedEntry != null) SelectionConfirmed(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -53,6 +53,11 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     #region Variables
     /// <summary>Suppress the execution of <see cref="SelectedEntryChanged"/>.</summary>
     private bool _suppressEvents;
+
+    /// <summary>Holds the state and builds the tree independently of the GUI toolkit.</summary>
+    private readonly FilteredTreeModel<T> _model = new();
+
+    private Font? _boldFont;
     #endregion
 
     #region Properties
@@ -62,29 +67,12 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     [DefaultValue(true), Description("Toggle the visibility of the search box."), Category("Appearance")]
     public bool ShowSearchBox { get => textSearch.Visible; set => textSearch.Visible = value; }
 
-    private NamedCollection<T>? _nodes;
-
     /// <summary>
     /// The <see cref="INamed"/> (and optionally <see cref="IContextMenu"/>) objects to be listed in the tree.
     /// </summary>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     [SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly", Justification = "This control is supposed to represent a live and mutable collection")]
-    public NamedCollection<T>? Nodes
-    {
-        get => _nodes;
-        set
-        {
-            // Keep track of any changes within the collection
-            _nodes?.CollectionChanged -= UpdateList;
-            _nodes = value;
-            _nodes?.CollectionChanged += UpdateList;
-
-            _checkedEntries.Clear();
-            UpdateList();
-        }
-    }
-
-    private T? _selectedEntry;
+    public NamedCollection<T>? Nodes { get => _model.Entries; set => _model.Entries = value; }
 
     /// <summary>
     /// The <see cref="INamed"/> object currently selected in the <see cref="TreeView"/>; <c>null</c> for no selection.
@@ -92,41 +80,27 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public T? SelectedEntry
     {
-        get => _selectedEntry;
+        get => _model.SelectedEntry;
         set
         {
-            _selectedEntry = value;
+            _model.SelectedEntry = value;
             RebuildTree(keepScrollPosition: false); // Let the tree scroll to the new selection
             OnSelectedEntryChanged();
         }
     }
-
-    private readonly HashSet<T> _checkedEntries = [];
 
     /// <summary>
     /// Returns a list of all <see cref="INamed"/> objects currently marked with a check box.
     /// </summary>
     /// <remarks>Does NOT create a defensive copy. Take care to only add valid elements when modifying. Call <see cref="UpdateList"/> after changing.</remarks>
     /// <see cref="CheckBoxes"/>
-    public ICollection<T> CheckedEntries => _checkedEntries;
-
-    private char _separator = Named.TreeSeparator;
-
-    private Font? _boldFont;
+    public ICollection<T> CheckedEntries => _model.CheckedEntries;
 
     /// <summary>
     /// The character used to split <see cref="INamed.Name"/>s into tree levels.
     /// </summary>
     [DefaultValue(Named.TreeSeparator), Description("The character used to split names into tree levels.")]
-    public char Separator
-    {
-        get => _separator;
-        set
-        {
-            _separator = value;
-            UpdateList();
-        }
-    }
+    public char Separator { get => _model.Separator; set => _model.Separator = value; }
 
     /// <summary>
     /// Controls whether check boxes are displayed for every entry.
@@ -159,13 +133,14 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         InitializeComponent();
         textSearch.HintText = Resources.Search;
         treeView.NodeMouseClick += treeView_NodeMouseClick;
+        _model.Changed += () => UpdateList();
     }
     #endregion
 
     //--------------------//
 
     #region Search control
-    private void textSearch_TextChanged(object? sender, EventArgs e) => UpdateList();
+    private void textSearch_TextChanged(object? sender, EventArgs e) => _model.Filter = textSearch.Text;
     #endregion
 
     #region TreeView control
@@ -192,10 +167,10 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     [SuppressMessage("ReSharper", "SuspiciousTypeConversion.Global")]
     private void AttachContextMenu(TreeNode? node)
     {
-        if (node == null || _nodes == null || !_nodes.Contains(node.Name)) return;
+        if (node?.Tag is not FilteredTreeNode<T> {IsEntry: true} modelNode) return;
         if (!_contextMenuNodes.Add(node)) return;
 
-        var entry = _nodes[node.Name];
+        var entry = modelNode.Entry!;
         node.ContextMenuStrip = _contextMenuProvider is {} provider
             ? provider(entry)
             : (entry as IContextMenu)?.GetContextMenu();
@@ -221,10 +196,8 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     {
         AttachContextMenu(treeView.SelectedNode);
 
-        string? name = treeView.SelectedNode?.Name;
-
         // Don't use the property, to prevent a loop
-        _selectedEntry = _nodes != null && name != null && _nodes.Contains(name) ? _nodes[name] : default;
+        _model.Select(treeView.SelectedNode?.Tag as FilteredTreeNode<T>);
         OnSelectedEntryChanged();
     }
 
@@ -246,44 +219,31 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         try
         {
             // Remember the view state so that rebuilding the tree does not disturb the user
-            var expandedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var expandedKeys = new List<string>();
             GetExpandedKeys(treeView.Nodes, expandedKeys);
             string? topKey = keepScrollPosition ? treeView.TopNode?.Name : null;
 
             DisposeContextMenus(deferred: true);
             treeView.Nodes.Clear();
-            if (_nodes != null)
+
+            TreeNode? selectedNode = null;
+            TreeNode CreateTreeNode(FilteredTreeNode<T> node)
             {
-                TreeNode? selectedNode = null;
-                foreach (T entry in _nodes)
-                {
-                    // The currently selected entry is always visible
-                    // Note: Compare name to handle cloned entries
-                    if (_selectedEntry != null && entry.Name == _selectedEntry.Name)
-                    {
-                        _selectedEntry = entry; // Fix problems that might arise from using clones
-                        selectedNode = AddTreeNode(entry);
-                    }
-                    // Checked entries are always visible, others only if they match the filter (if any)
-                    else if (_checkedEntries.Contains(entry) || string.IsNullOrEmpty(textSearch.Text) || entry.Name.ContainsIgnoreCase(textSearch.Text))
-                        AddTreeNode(entry);
-                }
+                var treeNode = BuildTreeNode(node, node.Children.Select(CreateTreeNode).ToArray());
+                if (node == _model.SelectedNode) selectedNode = treeNode;
+                return treeNode;
+            }
 
-                CheckFullyCheckedParents(treeView.Nodes);
-                RestoreExpandedKeys(treeView.Nodes, expandedKeys);
+            treeView.Nodes.AddRange(_model.Build(expandedKeys).Select(CreateTreeNode).ToArray());
+            ExpandTreeNodes(treeView.Nodes);
 
-                // Automatically expand nodes based on the filtering
-                if (!string.IsNullOrEmpty(textSearch.Text))
-                    ExpandNodes(treeView.Nodes, fullNameExpand: true);
+            // Select only after expanding, since expanding nodes above the selection could push it out of view again
+            if (selectedNode != null) treeView.SelectedNode = selectedNode;
 
-                // Select only after expanding, since expanding nodes above the selection could push it out of view again
-                if (selectedNode != null) treeView.SelectedNode = selectedNode;
-
-                if (topKey != null)
-                {
-                    var topNodes = treeView.Nodes.Find(topKey, searchAllChildren: true);
-                    if (topNodes.Length != 0) treeView.TopNode = topNodes[0];
-                }
+            if (topKey != null)
+            {
+                var topNodes = treeView.Nodes.Find(topKey, searchAllChildren: true);
+                if (topNodes.Length != 0) treeView.TopNode = topNodes[0];
             }
         }
         finally
@@ -297,68 +257,34 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
 
     #region TreeView node helper
     /// <summary>
-    /// Adds a new node to <see cref="treeView"/>.
+    /// Creates a <see cref="TreeNode"/> representing a node from the <see cref="FilteredTreeModel{T}"/>.
     /// </summary>
-    /// <param name="entry">The <typeparamref name="T"/> to create the entry for.</param>
-    /// <returns>The newly created <see cref="TreeNode"/>.</returns>
     [SuppressMessage("ReSharper", "SuspiciousTypeConversion.Global")]
-    private TreeNode AddTreeNode(T entry)
+    private TreeNode BuildTreeNode(FilteredTreeNode<T> node, TreeNode[] children)
     {
-        // Split into hierarchy levels
-        string[] nameSplit = entry.Name.Split(_separator);
-
-        // Start off at the top-level
-        TreeNodeCollection subTree = treeView.Nodes;
-
-        // Try to use existing nodes for parents, create new ones if missing
-        string partialName = "";
-        for (int i = 0; i < nameSplit.Length - 1; i++)
-        {
-            partialName += nameSplit[i];
-            TreeNode node = subTree[partialName] ?? subTree.Add(partialName, nameSplit[i]);
-            subTree = node.Nodes;
-            partialName += _separator;
-        }
-
-        // Create node for actual entry using last part as visible text
-        TreeNode finalNode = subTree.Add(entry.Name, nameSplit.Last());
-        if (_checkedEntries.Contains(entry)) finalNode.Checked = true;
+        var treeNode = new TreeNode(node.Text, children) {Name = node.Key, Tag = node, Checked = node.Checked};
 
         // Apply the highlighting color if one is set
-        var color = (entry as IHighlightColor)?.HighlightColor ?? default;
+        var color = (node.Entry as IHighlightColor)?.HighlightColor ?? default;
         if (color != default)
         {
-            finalNode.ForeColor = color;
-            finalNode.NodeFont = _boldFont ??= new Font(treeView.Font, FontStyle.Bold);
+            treeNode.ForeColor = color;
+            treeNode.NodeFont = _boldFont ??= new Font(treeView.Font, FontStyle.Bold);
         }
 
-        return finalNode;
+        return treeNode;
     }
-    #endregion
 
-    #region TreeView expand node helper
     /// <summary>
-    /// Automatically expand nodes based on the <see cref="textSearch"/> filtering
+    /// Expands all nodes marked with <see cref="FilteredTreeNode{T}.Expanded"/>.
     /// </summary>
     /// <param name="subTree">The current <see cref="TreeNodeCollection"/> used in recursion</param>
-    /// <param name="fullNameExpand">Shall a search for the full name of a tag allow it to be expanded?</param>
-    private void ExpandNodes(TreeNodeCollection subTree, bool fullNameExpand)
+    private static void ExpandTreeNodes(TreeNodeCollection subTree)
     {
         foreach (var node in subTree.OfType<TreeNode>())
         {
-            // Checked nodes and nodes with matches in the last part of their name (the displayed text) shall always be visible
-            if (node.Checked || node.Text.ContainsIgnoreCase(textSearch.Text)) node.EnsureVisible();
-
-            // Parent nodes with full name match shall be expanded
-            if (fullNameExpand && node.Name.ContainsIgnoreCase(textSearch.Text))
-            {
-                node.EnsureVisible();
-                node.Expand();
-
-                // ... but not beyond the first recursion level
-                ExpandNodes(node.Nodes, fullNameExpand: false);
-            }
-            else ExpandNodes(node.Nodes, fullNameExpand: fullNameExpand);
+            if (node.Tag is FilteredTreeNode<T> {Expanded: true}) node.Expand();
+            ExpandTreeNodes(node.Nodes);
         }
     }
 
@@ -377,58 +303,32 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
             GetExpandedKeys(node.Nodes, keys);
         }
     }
-
-    /// <summary>
-    /// Expands all nodes whose keys were collected by <see cref="GetExpandedKeys"/>.
-    /// </summary>
-    /// <param name="subTree">The current <see cref="TreeNodeCollection"/> used in recursion</param>
-    /// <param name="keys">The keys of the nodes to expand.</param>
-    private static void RestoreExpandedKeys(TreeNodeCollection subTree, ICollection<string> keys)
-    {
-        foreach (var node in subTree.OfType<TreeNode>())
-        {
-            if (!keys.Contains(node.Name)) continue;
-
-            node.Expand();
-            RestoreExpandedKeys(node.Nodes, keys);
-        }
-    }
     #endregion
 
     #region Checkbox control
-    /// <summary>
-    /// Checks intermediate nodes whose children are all checked, since only the entries themselves are remembered in <see cref="CheckedEntries"/>.
-    /// </summary>
-    /// <param name="subTree">The current <see cref="TreeNodeCollection"/> used in recursion</param>
-    /// <returns><c>true</c> if all nodes in <paramref name="subTree"/> are checked.</returns>
-    private bool CheckFullyCheckedParents(TreeNodeCollection subTree)
-    {
-        bool allChecked = true;
-        foreach (var node in subTree.OfType<TreeNode>())
-        {
-            bool childrenChecked = node.Nodes.Count != 0 && CheckFullyCheckedParents(node.Nodes);
-            if (childrenChecked && !node.Checked && _nodes?.Contains(node.Name) != true) node.Checked = true;
-            allChecked &= node.Checked;
-        }
-        return allChecked;
-    }
-
     private void treeView_AfterCheck(object? sender, TreeViewEventArgs e)
     {
+        // Only handle check boxes toggled by the user, not ones synchronized programmatically
+        if (e.Action == TreeViewAction.Unknown || e.Node?.Tag is not FilteredTreeNode<T> node) return;
+
         // Checking a parent will check all its children
-        foreach (var node in e.Node!.Nodes.OfType<TreeNode>())
-            node.Checked = e.Node.Checked;
+        _model.SetChecked(node, e.Node.Checked);
+        SyncChecked(e.Node.Nodes);
 
-        // Maintain a list of currently checked bottom-level entries
-        if (Nodes != null && Nodes.Contains(e.Node.Name))
+        OnCheckedEntriesChanged();
+    }
+
+    /// <summary>
+    /// Updates check boxes to reflect <see cref="FilteredTreeNode{T}.Checked"/>.
+    /// </summary>
+    /// <param name="subTree">The current <see cref="TreeNodeCollection"/> used in recursion</param>
+    private static void SyncChecked(TreeNodeCollection subTree)
+    {
+        foreach (var node in subTree.OfType<TreeNode>())
         {
-            T entry = Nodes[e.Node.Name];
-            if (e.Node.Checked) _checkedEntries.Add(entry);
-            else _checkedEntries.Remove(entry);
+            if (node.Tag is FilteredTreeNode<T> modelNode) node.Checked = modelNode.Checked;
+            SyncChecked(node.Nodes);
         }
-
-        // Raise the event only once for the node the user checked, not for every descendant checked programmatically
-        if (e.Action != TreeViewAction.Unknown) OnCheckedEntriesChanged();
     }
     #endregion
 }
