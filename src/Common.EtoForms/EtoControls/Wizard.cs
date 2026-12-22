@@ -10,10 +10,14 @@ public class Wizard : Dialog<bool>
 {
     private readonly Label _labelTitle = new() {Font = SystemFonts.Default(SystemFonts.Default().Size * 4 / 3), TextColor = SystemColors.Highlight, Wrap = WrapMode.Word};
     private readonly StackLayout _contentStack = new() {Orientation = Orientation.Vertical, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new(20, 0, 20, 12)};
+    private readonly Scrollable _scrollable = new() {Border = BorderType.None, ExpandContentWidth = true, ExpandContentHeight = true};
     private readonly Button _buttonBack = new() {Text = Resources.Back, Visible = false};
     private readonly Button _buttonNext = new() {Text = Resources.Next, Visible = false};
     private readonly Button _buttonCancel = new() {Text = Resources.Cancel};
     private readonly StackLayout _buttonArea;
+
+    /// <summary>The width most recently assigned to <see cref="_contentStack"/>.</summary>
+    private int _contentWidth;
 
     /// <summary>Pages visited so far, for going back.</summary>
     private readonly Stack<WizardPage> _history = new();
@@ -58,6 +62,10 @@ public class Wizard : Dialog<bool>
             }
         };
 
+        _scrollable.Content = _contentStack;
+        _scrollable.SizeChanged += delegate { FitContentWidth(); };
+        _contentStack.SizeChanged += delegate { FitContentWidth(); };
+
         Content = new StackLayout
         {
             Orientation = Orientation.Vertical,
@@ -74,7 +82,7 @@ public class Wizard : Dialog<bool>
                         Items =
                         {
                             new Panel {Padding = new(20, 16, 20, 14), Content = _labelTitle.ReflowOnResize()},
-                            new StackLayoutItem(_contentStack, expand: true)
+                            new StackLayoutItem(_scrollable, expand: true)
                         }
                     }
                 }, expand: true),
@@ -148,10 +156,43 @@ public class Wizard : Dialog<bool>
 
         _contentStack.Items.Clear();
         if (page.Content != null) _contentStack.Items.Add(new StackLayoutItem(page.Content, expand: true));
+        _scrollable.ScrollPosition = Point.Empty;
+        FitContentWidth();
 
         UpdateButtons();
 
         if (_buttonNext is { Visible: true, Enabled: true }) _buttonNext.Focus();
+    }
+
+    /// <summary>
+    /// Limits the page content to the visible width, so that text wraps and only vertical scrolling is needed.
+    /// </summary>
+    private void FitContentWidth()
+        // Defer, since the size changes while the layout is still being performed
+        => Application.Instance.AsyncInvoke(() =>
+        {
+            if (!TryFitContentWidth()) return;
+
+            // The new width can change the content's height and thus make the vertical scroll bar appear or disappear
+            Application.Instance.AsyncInvoke(() =>
+            {
+                TryFitContentWidth();
+                _scrollable.UpdateScrollSizes();
+            });
+        });
+
+    private bool TryFitContentWidth()
+    {
+        // Excludes the vertical scroll bar, if there is one
+        int width = _scrollable.ClientSize.Width;
+        if (CurrentPage == null || width <= 0) return false;
+
+        // Also check the actual width, since the content may have been stretched before the scroll bar appeared
+        if (width == _contentWidth && width == _contentStack.Width) return false;
+
+        _contentWidth = width;
+        _contentStack.Width = width;
+        return true;
     }
 
     private void OnPageChanged(object? sender, EventArgs e)

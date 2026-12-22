@@ -8,7 +8,7 @@ using static NanoByte.Common.EtoControls.ControlFactory;
 namespace NanoByte.Common.Samples.EtoForms;
 
 /// <summary>
-/// Demonstrates <see cref="Wizard"/> with input validation, branching, a busy page and a summary page.
+/// Demonstrates <see cref="Wizard"/> with input validation, branching, pages too big to fit, a busy page and a summary page.
 /// </summary>
 public sealed class SampleWizard : Wizard
 {
@@ -24,6 +24,18 @@ public sealed class SampleWizard : Wizard
         {
             Title = "Welcome",
             Content = WrappedLabel("This wizard demonstrates validation, branching and pages that continue on their own.\n\nClick Next to continue.")
+        };
+
+        // Too big to fit in the window at its default size; the wizard scrolls these vertically
+        var longTextPage = new WizardPage
+        {
+            Title = "Long text",
+            Content = WrappedLabel(string.Join("\n\n", Enumerable.Range(1, 15).Select(i => $"Paragraph {i}: This text is long enough to wrap at the default window width, and there are enough paragraphs that they do not all fit in the window at once.")))
+        };
+        var manyControlsPage = new WizardPage
+        {
+            Title = "Many controls",
+            Content = VerticalStack(6, Enumerable.Range(1, 30).Select(i => new StackLayoutItem(new CheckBox {Text = $"Option {i}"})).ToArray())
         };
 
         // Next is only enabled while the text box is not empty; Commit performs additional validation
@@ -90,6 +102,8 @@ public sealed class SampleWizard : Wizard
         busyPage.NextPage = summaryPage;
 
         Pages.Add(welcomePage);
+        Pages.Add(longTextPage);
+        Pages.Add(manyControlsPage);
         Pages.Add(namePage);
         Pages.Add(flavorPage);
         Pages.Add(sweetPage);

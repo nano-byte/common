@@ -15,8 +15,11 @@ public class WizardPage
     public string Title { get; set; } = "";
 
     /// <summary>
-    /// The content of the page.
+    /// The content of the page. Scrolls vertically if it is too big to fit in the <see cref="Wizard"/>.
     /// </summary>
+    /// <remarks>
+    /// Set <see cref="Control.Height"/> on controls that scroll on their own, such as <see cref="GridView"/>. Otherwise they grow to show all their rows. Controls set to expand still fill the available space.
+    /// </remarks>
     public Control? Content { get; set; }
 
     /// <summary>
