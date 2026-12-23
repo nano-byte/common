@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class FilteredTreeModel&lt;T&gt; | NanoByte.Common </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class FilteredTreeModel&lt;T&gt; | NanoByte.Common ">
+      
+      <meta name="description" content="GUI toolkit-neutral logic for displaying  objects in a tree with incremental search. An automatic hierarchy is generated based on a  character.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="">
+            
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+        </div>
+
+        <article data-uid="NanoByte.Common.Collections.FilteredTreeModel`1">
+
+
+
+  <h1 id="NanoByte_Common_Collections_FilteredTreeModel_1" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1" class="text-break">
+    <span dir="auto">Class FilteredTreeModel&lt;T&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">NanoByte</span>.<a class="xref" href="NanoByte.Common.html">Common</a>.<a class="xref" href="NanoByte.Common.Collections.html">Collections</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>NanoByte.Common.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>GUI toolkit-neutral logic for displaying <a class="xref" href="NanoByte.Common.INamed.html">INamed</a> objects in a tree with incremental search.
+An automatic hierarchy is generated based on a <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Separator">Separator</a> character.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class FilteredTreeModel&lt;T&gt; where T : INamed</code></pre>
+  </div>
+
+
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>T</code></dt>
+    <dd><p>The type of <a class="xref" href="NanoByte.Common.INamed.html">INamed</a> object to list.</p>
+</dd>
+  </dl>
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><span class="xref">object</span></div>
+      <div><span class="xref">FilteredTreeModel&lt;T&gt;</span></div>
+    </dd>
+  </dl>
+
+
+
+
+  <dl class="typelist extensionMethods">
+    <dt>Extension Methods</dt>
+    <dd>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_SaveJson__1___0_System_IO_Stream_">JsonStorage.SaveJson&lt;T&gt;(T, Stream)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_SaveJson__1___0_System_IO_Stream_System_Text_Json_Serialization_Metadata_JsonTypeInfo___0__">JsonStorage.SaveJson&lt;T&gt;(T, Stream, JsonTypeInfo&lt;T&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_SaveJson__1___0_System_String_">JsonStorage.SaveJson&lt;T&gt;(T, string)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_SaveJson__1___0_System_String_System_Text_Json_Serialization_Metadata_JsonTypeInfo___0__">JsonStorage.SaveJson&lt;T&gt;(T, string, JsonTypeInfo&lt;T&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_ToJsonString__1___0_">JsonStorage.ToJsonString&lt;T&gt;(T)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_ToJsonString__1___0_System_Text_Json_Serialization_Metadata_JsonTypeInfo___0__">JsonStorage.ToJsonString&lt;T&gt;(T, JsonTypeInfo&lt;T&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.XmlStorage.html#NanoByte_Common_Storage_XmlStorage_SaveXml__1___0_System_IO_Stream_System_String_">XmlStorage.SaveXml&lt;T&gt;(T, Stream, string?)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.XmlStorage.html#NanoByte_Common_Storage_XmlStorage_SaveXml__1___0_System_String_System_String_">XmlStorage.SaveXml&lt;T&gt;(T, string, string?)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.XmlStorage.html#NanoByte_Common_Storage_XmlStorage_ToXmlString__1___0_System_String_">XmlStorage.ToXmlString&lt;T&gt;(T, string?)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.UpdateUtils.html#NanoByte_Common_UpdateUtils_To__1___0___0__System_Action_">UpdateUtils.To&lt;T&gt;(T, ref T, Action)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.UpdateUtils.html#NanoByte_Common_UpdateUtils_To__1___0___0__System_Boolean__">UpdateUtils.To&lt;T&gt;(T, ref T, ref bool)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.UpdateUtils.html#NanoByte_Common_UpdateUtils_To__1___0___0__System_Boolean__System_Boolean__">UpdateUtils.To&lt;T&gt;(T, ref T, ref bool, ref bool)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.UpdateUtils.html#NanoByte_Common_UpdateUtils_To__2___0_System_Func___0___1__">UpdateUtils.To&lt;TIn, TOut&gt;(TIn, Func&lt;TIn, TOut&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Values.ConversionUtils.html#NanoByte_Common_Values_ConversionUtils_ConvertToString__1___0_">ConversionUtils.ConvertToString&lt;TType&gt;(TType)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_ReparseAsJson__1_System_Object_">JsonStorage.ReparseAsJson&lt;T&gt;(object)</a>
+  </div>
+  <div>
+      <a class="xref" href="NanoByte.Common.Storage.JsonStorage.html#NanoByte_Common_Storage_JsonStorage_ReparseAsJson__1_System_Object___0_">JsonStorage.ReparseAsJson&lt;T&gt;(object, T)</a>
+  </div>
+  </dd></dl>
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1__ctor_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.#ctor*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1__ctor" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.#ctor">
+    <span dir="auto">FilteredTreeModel()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FilteredTreeModel()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_CheckedEntries_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.CheckedEntries*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_CheckedEntries" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.CheckedEntries">
+    <span dir="auto">CheckedEntries</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>All objects currently marked with a check box.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ICollection&lt;T&gt; CheckedEntries { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.icollection-1">ICollection</a>&lt;T&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="NanoByte_Common_Collections_FilteredTreeModel_1_CheckedEntries_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Always included in the tree, even if they do not match the <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Filter">Filter</a>. Does NOT create a defensive copy. Take care to only add valid elements when modifying. Rebuild the tree after changing.</p>
+</div>
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_Entries_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Entries*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Entries" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Entries">
+    <span dir="auto">Entries</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The objects to be listed in the tree.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public NamedCollection&lt;T&gt;? Entries { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/NamedCollection.cs">NamedCollection</a>&lt;T&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="NanoByte_Common_Collections_FilteredTreeModel_1_Entries_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Changes within the collection raise <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Changed">Changed</a>. Setting this clears <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_CheckedEntries">CheckedEntries</a>.</p>
+</div>
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_Filter_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Filter*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Filter" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Filter">
+    <span dir="auto">Filter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Text to search for in <a class="xref" href="NanoByte.Common.INamed.html#NanoByte_Common_INamed_Name">Name</a>s; empty to show all entries.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Filter { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_SelectedEntry_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.SelectedEntry*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_SelectedEntry" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.SelectedEntry">
+    <span dir="auto">SelectedEntry</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The object currently selected; <code>null</code> for no selection.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public T? SelectedEntry { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><span class="xref">T</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="NanoByte_Common_Collections_FilteredTreeModel_1_SelectedEntry_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Always included in the tree, even if it does not match the <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Filter">Filter</a>. Does not raise <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Changed">Changed</a>, since the frontend may want to scroll to the new selection when rebuilding.</p>
+</div>
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_SelectedNode_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.SelectedNode*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_SelectedNode" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.SelectedNode">
+    <span dir="auto">SelectedNode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The node representing <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_SelectedEntry">SelectedEntry</a>; <code>null</code> if there is none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FilteredTreeNode&lt;T&gt;? SelectedNode { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html">FilteredTreeNode</a>&lt;T&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="NanoByte_Common_Collections_FilteredTreeModel_1_SelectedNode_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Determined by <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Build_System_Collections_Generic_IEnumerable_System_String__">Build(IEnumerable&lt;string&gt;?)</a> and updated by <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Select_NanoByte_Common_Collections_FilteredTreeNode__0__">Select(FilteredTreeNode&lt;T&gt;?)</a>.</p>
+</div>
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_Separator_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Separator*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Separator" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Separator">
+    <span dir="auto">Separator</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The character used to split <a class="xref" href="NanoByte.Common.INamed.html#NanoByte_Common_INamed_Name">Name</a>s into tree levels.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public char Separator { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.char">char</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_Build_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Build*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Build_System_Collections_Generic_IEnumerable_System_String__" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Build(System.Collections.Generic.IEnumerable{System.String})">
+    <span dir="auto">Build(IEnumerable&lt;string&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Builds the filtered tree representation of <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Entries">Entries</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;FilteredTreeNode&lt;T&gt;&gt; Build(IEnumerable&lt;string&gt;? expandedKeys = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>expandedKeys</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd><p>The <a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html#NanoByte_Common_Collections_FilteredTreeNode_1_Key">Key</a>s of nodes expanded in the previous tree, to be expanded again.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html">FilteredTreeNode</a>&lt;T&gt;&gt;</dt>
+    <dd><p>The top-level nodes.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_Find_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Find*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Find_System_String_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Find(System.String)">
+    <span dir="auto">Find(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns the node with a specific <a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html#NanoByte_Common_Collections_FilteredTreeNode_1_Key">Key</a> from the last <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Build_System_Collections_Generic_IEnumerable_System_String__">Build(IEnumerable&lt;string&gt;?)</a>; <code>null</code> if there is none.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FilteredTreeNode&lt;T&gt;? Find(string key)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html">FilteredTreeNode</a>&lt;T&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_Select_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Select*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Select_NanoByte_Common_Collections_FilteredTreeNode__0__" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Select(NanoByte.Common.Collections.FilteredTreeNode{`0})">
+    <span dir="auto">Select(FilteredTreeNode&lt;T&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reports that the user has selected a different node.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Select(FilteredTreeNode&lt;T&gt;? node)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html">FilteredTreeNode</a>&lt;T&gt;</dt>
+    <dd><p>The newly selected node; <code>null</code> if nothing is selected.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section" id="NanoByte_Common_Collections_FilteredTreeModel_1_Select_NanoByte_Common_Collections_FilteredTreeNode__0___remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Sets <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_SelectedEntry">SelectedEntry</a> to <code>null</code> if <code class="paramref">node</code> is an intermediate node.</p>
+</div>
+
+
+
+
+  <a id="NanoByte_Common_Collections_FilteredTreeModel_1_SetChecked_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.SetChecked*" data-overload></a>
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_SetChecked_NanoByte_Common_Collections_FilteredTreeNode__0__System_Boolean_" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.SetChecked(NanoByte.Common.Collections.FilteredTreeNode{`0},System.Boolean)">
+    <span dir="auto">SetChecked(FilteredTreeNode&lt;T&gt;, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reports that the user has checked or unchecked a node. Applies the same state to all its descendants and updates <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_CheckedEntries">CheckedEntries</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetChecked(FilteredTreeNode&lt;T&gt; node, bool value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>node</code> <a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html">FilteredTreeNode</a>&lt;T&gt;</dt>
+    <dd></dd>
+    <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section" id="NanoByte_Common_Collections_FilteredTreeModel_1_SetChecked_NanoByte_Common_Collections_FilteredTreeNode__0__System_Boolean__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The frontend needs to update the check boxes of the node's descendants to their new <a class="xref" href="NanoByte.Common.Collections.FilteredTreeNode-1.html#NanoByte_Common_Collections_FilteredTreeNode_1_Checked">Checked</a> state.</p>
+</div>
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="NanoByte_Common_Collections_FilteredTreeModel_1_Changed" data-uid="NanoByte.Common.Collections.FilteredTreeModel`1.Changed">
+    <span dir="auto">Changed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Raised when the tree needs to be rebuilt via <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Build_System_Collections_Generic_IEnumerable_System_String__">Build(IEnumerable&lt;string&gt;?)</a>, e.g., because <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Entries">Entries</a> or <a class="xref" href="NanoByte.Common.Collections.FilteredTreeModel-1.html#NanoByte_Common_Collections_FilteredTreeModel_1_Filter">Filter</a> changed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action? Changed</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action">Action</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nano-byte/common/blob/3.8.3/src/Common/Collections/FilteredTreeModel.cs" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Copyright Bastian Eicher
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
