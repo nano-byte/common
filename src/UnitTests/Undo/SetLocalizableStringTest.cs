@@ -41,4 +41,52 @@ public class SetLocalizableStringTest
         collection.GetExactLanguage(new CultureInfo("en-US"))
                   .Should().Be("americaValue1");
     }
+
+    /// <summary>
+    /// Makes sure undoing <see cref="SetLocalizableString"/> restores the original instances and their order.
+    /// </summary>
+    [Theory]
+    [InlineData("new")]
+    [InlineData(null)]
+    public void TestUndoRestoresOriginalEntries(string? newValue)
+    {
+        var german = new CultureInfo("de");
+        LocalizableString[] original =
+        [
+            new() {Language = german, Value = "a"},
+            new() {Value = "b"},
+            new() {Language = german, Value = "c"},
+            new() {Language = new CultureInfo("fr"), Value = "d"}
+        ];
+        var collection = new LocalizableStringCollection();
+        collection.AddRange(original);
+        var command = new SetLocalizableString(collection, new LocalizableString {Language = german, Value = newValue});
+
+        for (int i = 0; i < 2; i++) // Undo and redo
+        {
+            command.Execute();
+            collection.GetExactLanguage(german).Should().Be(newValue);
+
+            command.Undo();
+            collection.Should().HaveCount(original.Length);
+            for (int j = 0; j < original.Length; j++)
+                collection[j].Should().BeSameAs(original[j]);
+        }
+    }
+
+    /// <summary>
+    /// Makes sure undoing <see cref="SetLocalizableString"/> removes an entry for a language that was not present before.
+    /// </summary>
+    [Fact]
+    public void TestUndoNewLanguage()
+    {
+        var collection = new LocalizableStringCollection {"a"};
+        var command = new SetLocalizableString(collection, new LocalizableString {Language = new CultureInfo("de"), Value = "b"});
+
+        command.Execute();
+        collection.Should().HaveCount(2);
+
+        command.Undo();
+        collection.Should().ContainSingle().Which.Value.Should().Be("a");
+    }
 }

@@ -20,24 +20,33 @@ public sealed class SetLocalizableString(LocalizableStringCollection collection,
     /// </summary>
     private readonly LocalizableString _entry = element;
 
-    private string? _previousValue;
+    /// <summary>
+    /// The entries replaced by <see cref="OnExecute"/> with their original positions, in ascending order.
+    /// </summary>
+    private readonly List<(int Index, LocalizableString Entry)> _previousEntries = [];
 
     /// <summary>
     /// Sets the entry in the collection.
     /// </summary>
     protected override void OnExecute()
     {
-        try
+        _previousEntries.Clear();
+        for (int i = 0; i < _collection.Count; i++)
         {
-            _previousValue = _collection.GetExactLanguage(_entry.Language);
+            if (_entry.Language.Equals(_collection[i].Language))
+                _previousEntries.Add((i, _collection[i]));
         }
-        catch (KeyNotFoundException)
-        {}
+
         _collection.Set(_entry.Language, _entry.Value);
     }
 
     /// <summary>
-    /// Restores the original entry in the collection.
+    /// Restores the original entries in the collection.
     /// </summary>
-    protected override void OnUndo() => _collection.Set(_entry.Language, _previousValue);
+    protected override void OnUndo()
+    {
+        _collection.Set(_entry.Language, null);
+        foreach (var (index, entry) in _previousEntries)
+            _collection.Insert(index, entry);
+    }
 }
