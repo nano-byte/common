@@ -14,6 +14,8 @@ public sealed class RemoveFromCollection<T>(ICollection<T> collection, T element
     where T : notnull
 {
     private int _index = -1;
+    private bool _removed;
+    private T _removedElement = element;
 
     /// <summary>
     /// Removes the element from the collection.
@@ -25,23 +27,28 @@ public sealed class RemoveFromCollection<T>(ICollection<T> collection, T element
         if (Collection is IList<T> list)
         {
             if (_index < 0) _index = list.IndexOfByReference(Element);
+            if (_index < 0) _index = list.IndexOf(Element); // Fall back to an element that is equal by value
             if (_index >= 0)
             {
+                _removedElement = list[_index];
                 list.RemoveAt(_index);
+                _removed = true;
                 return;
             }
         }
 
-        Collection.Remove(Element);
+        _removed = Collection.Remove(Element);
     }
 
     /// <summary>
-    /// Adds the element to the collection.
+    /// Adds the element back to the collection.
     /// </summary>
     protected override void OnUndo()
     {
-        if (_index >= 0 && Collection is IList<T> list) list.Insert(_index, Element);
-        else Collection.Add(Element);
+        if (!_removed) return;
+
+        if (_index >= 0 && Collection is IList<T> list) list.Insert(_index, _removedElement);
+        else Collection.Add(_removedElement);
     }
 }
 

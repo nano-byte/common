@@ -13,15 +13,47 @@ namespace NanoByte.Common.Undo;
 public sealed class AddToCollection<T>(ICollection<T> collection, T element) : CollectionCommand<T>(collection, element)
     where T : notnull
 {
+    private bool _added;
+
     /// <summary>
     /// Adds the element to the collection.
     /// </summary>
-    protected override void OnExecute() => Collection.Add(Element);
+    protected override void OnExecute()
+    {
+        // Some collections (e.g., sets) silently ignore duplicates, in which case there is nothing to undo
+        int previousCount = Collection.Count;
+        Collection.Add(Element);
+        _added = Collection.Count != previousCount;
+    }
 
     /// <summary>
     /// Removes the element from the collection.
     /// </summary>
-    protected override void OnUndo() => Collection.Remove(Element);
+    protected override void OnUndo()
+    {
+        if (!_added) return;
+
+        // Remove the instance that was added, rather than an earlier element that is equal by value
+        if (Collection is IList<T> list)
+        {
+            // Search backwards, because new elements are usually added at the end
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (IsElement(list[i]))
+                {
+                    list.RemoveAt(i);
+                    return;
+                }
+            }
+        }
+
+        Collection.Remove(Element);
+    }
+
+    private bool IsElement(T other)
+        => typeof(T).IsValueType
+            ? EqualityComparer<T>.Default.Equals(other, Element)
+            : ReferenceEquals(other, Element);
 }
 
 /// <summary>
