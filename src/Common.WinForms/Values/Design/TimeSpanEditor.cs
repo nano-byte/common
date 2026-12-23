@@ -11,8 +11,9 @@ using System.Security.Permissions;
 namespace NanoByte.Common.Values.Design;
 
 /// <summary>
-/// An editor that can be associated with <see cref="TimeSpan"/> properties. Uses <see cref="TimeSpanControl"/>.
+/// An editor that can be associated with <see cref="TimeSpan"/> and nullable <see cref="TimeSpan"/> properties. Uses <see cref="TimeSpanControl"/>.
 /// </summary>
+/// <remarks>A <c>null</c> value is shown as <see cref="TimeSpan.Zero"/> and remains <c>null</c> if the user leaves it unchanged.</remarks>
 #if NETFRAMEWORK
 [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
 #endif
@@ -23,23 +24,22 @@ public class TimeSpanEditor : UITypeEditor
 
     /// <inheritdoc/>
     // ReSharper disable once NullnessAnnotationConflictWithJetBrainsAnnotations
-    public override object EditValue(ITypeDescriptorContext? context, IServiceProvider provider, object? value)
+    public override object? EditValue(ITypeDescriptorContext? context, IServiceProvider provider, object? value)
     {
         #region Sanity checks
         if (context == null) throw new ArgumentNullException(nameof(context));
         if (provider == null) throw new ArgumentNullException(nameof(provider));
-        if (value == null) throw new ArgumentNullException(nameof(value));
         #endregion
 
-        if (value.GetType() != typeof(TimeSpan)) return value;
+        if (value is not (null or TimeSpan)) return value;
 
         var editorService = (IWindowsFormsEditorService?)provider.GetService(typeof(IWindowsFormsEditorService));
         if (editorService == null) return value;
 
-        var picker = new TimeSpanControl {Value = (TimeSpan)value};
+        var picker = new TimeSpanControl {Value = value as TimeSpan? ?? TimeSpan.Zero};
         editorService.DropDownControl(picker);
-        value = picker.Value;
 
-        return value;
+        // Do not set a previously unset value just because the drop-down was opened and closed
+        return value == null && picker.Value == TimeSpan.Zero ? null : picker.Value;
     }
 }
