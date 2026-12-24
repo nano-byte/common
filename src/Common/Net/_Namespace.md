@@ -6,6 +6,8 @@ summary: Network communication and credential handling.
 
 <xref:NanoByte.Common.Net.DownloadFile> downloads a file via HTTP(S) as an <xref:NanoByte.Common.Tasks.ITask>, providing progress reporting and cancellation via the standard task system.
 
+<xref:NanoByte.Common.Net.HttpRangeStream> provides random access to a file on an HTTP(S) server using range requests, downloading only the parts that are read. Call <xref:NanoByte.Common.Net.HttpRangeStream.Prefetch*> to announce which parts are needed, so that they can be combined into a small number of requests.
+
 <xref:NanoByte.Common.Net.HttpClientExtensions> adds helper methods on top of <xref:System.Net.Http.HttpClient>.
 
 ## Credentials
@@ -21,6 +23,6 @@ summary: Network communication and credential handling.
 
 <xref:NanoByte.Common.Net.KeyringCredentialProvider.ForCurrentOS*> picks the right keyring provider for the current Unix-like operating system.
 
-Providers can implement <xref:NanoByte.Common.Net.ICredentialFeedback> to learn when the credentials they returned were accepted by the server. <xref:NanoByte.Common.Net.DownloadFile> reports this. Keyring providers use it to save <xref:NanoByte.Common.Net.PromptedCredential>s that the user asked to remember in a prompt.
+Providers can implement <xref:NanoByte.Common.Net.ICredentialFeedback> to learn when the credentials they returned were accepted by the server. <xref:NanoByte.Common.Net.DownloadFile> and <xref:NanoByte.Common.Net.HttpRangeStream> report this. Keyring providers use it to save <xref:NanoByte.Common.Net.PromptedCredential>s that the user asked to remember in a prompt.
 
 ## API

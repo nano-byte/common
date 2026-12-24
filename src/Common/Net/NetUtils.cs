@@ -120,7 +120,7 @@ public static class NetUtils
     /// Makes the SSL validation subsystem trust a set of certificates, even if their certificate chain is not trusted.
     /// </summary>
     /// <param name="publicKeys">The public keys of the certificates to trust.</param>
-    /// <remarks>This method affects the global state of the <see cref="AppDomain"/>. On .NET it only affects <see cref="DownloadFile"/> and the legacy <see cref="WebRequest"/> API, but not other <see cref="System.Net.Http.HttpClient"/>s. Calling it more than once is not cumulative and will overwrite previous certificates. You should call this method exactly once near the beginning of your application.</remarks>
+    /// <remarks>This method affects the global state of the <see cref="AppDomain"/>. On .NET it only affects <see cref="DownloadFile"/>, <see cref="HttpRangeStream"/> and the legacy <see cref="WebRequest"/> API, but not other <see cref="System.Net.Http.HttpClient"/>s. Calling it more than once is not cumulative and will overwrite previous certificates. You should call this method exactly once near the beginning of your application.</remarks>
     public static void TrustCertificates(params string[] publicKeys)
     {
         #region Sanity checks
