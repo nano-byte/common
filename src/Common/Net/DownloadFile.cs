@@ -3,13 +3,9 @@
 
 using System.Net;
 using System.Net.Http;
-using NanoByte.Common.Info;
 using NanoByte.Common.Streams;
 using NanoByte.Common.Tasks;
 using NanoByte.Common.Threading;
-#if NETFRAMEWORK
-using System.Configuration;
-#endif
 
 namespace NanoByte.Common.Net;
 
@@ -75,53 +71,20 @@ public class DownloadFile : TaskBase
         }, bytesTotal)
     {}
 
-    /// <summary>
-    /// The HTTP Basic Auth credentials to use for downloading the file.
-    /// </summary>
-    private NetworkCredential? _credentials;
+    private static readonly HttpClient _httpClient = HttpRequestSender.CreateClient(DecompressionMethods.Deflate | DecompressionMethods.GZip);
 
-    /// <summary>
-    /// The proxy server and the credentials this task set for it, if any.
-    /// </summary>
-    private (Uri Proxy, NetworkCredential Credentials)? _proxyCredentials;
-
-    private static readonly HttpClient _httpClient = new(
-#if NETFRAMEWORK
-        new HttpClientHandler
-        {
-#else
-        new SocketsHttpHandler
-        {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(1),
-#endif
-            AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
-        }
-    )
-    {
-        Timeout = Timeout.InfiniteTimeSpan
-    };
+    private readonly HttpRequestSender _requestSender = new(_httpClient);
 
     /// <inheritdoc/>
     protected override void Execute()
     {
-        HttpStatusCode? statusCode = null;
         try
         {
             State = TaskState.Header;
-            using var response = _httpClient.Send(new(HttpMethod.Get, Source)
-            {
-                Headers =
-                {
-                    UserAgent = { new(ToToken(AppInfo.Current.Name) ?? "dotnet", ToToken(AppInfo.Current.Version)) },
-                    CacheControl = new() { NoCache = NoCache },
-                    Authorization = _credentials?.ToBasicAuth()
-                }
-            }, HttpCompletionOption.ResponseHeadersRead, CancellationToken);
-            statusCode = response.StatusCode;
-            response.EnsureSuccessStatusCode();
+            using var response = _requestSender.Send(Source, CredentialProvider, CancellationToken,
+                request => request.Headers.CacheControl = new() {NoCache = NoCache});
 
             CancellationToken.ThrowIfCancellationRequested();
-            var credentialSource = Source;
             HandleHeaders(response);
 
             State = TaskState.Data;
@@ -133,100 +96,14 @@ public class DownloadFile : TaskBase
             if (UnitsTotal > 0) stream.SetLength(UnitsTotal);
             _callback(stream);
 
-            // Report only after downloading, since saving credentials may involve user interaction
-            ReportAcceptedProxyCredentials();
-            if (_credentials != null) (CredentialProvider as ICredentialFeedback)?.Accepted(credentialSource, _credentials);
+            _requestSender.ReportAcceptedCredentials(CredentialProvider);
         }
         #region Error handling
-        catch (Exception ex) when (ex.IsHttpRequestException())
+        catch (Exception ex) when (HttpRequestSender.WrapException(ex, Source) is {} wrapped)
         {
-#if NETFRAMEWORK
-            var webException = ex.InnerException as WebException;
-            statusCode ??= (webException?.Response as HttpWebResponse)?.StatusCode;
-#endif
-
-            if (RetryWithCredentials(statusCode))
-            {
-                Log.Info($"Retrying download for {Source} with credentials");
-                Execute();
-                return;
-            }
-
-            // Wrap exception to add context and since only certain exception types are allowed
-            throw new WebException(string.Format(Resources.FailedToDownload, Source),
-#if NETFRAMEWORK
-                (Exception?)webException ?? ex, webException?.Status ?? default, webException?.Response);
-#else
-                ex);
-#endif
-        }
-#if NETFRAMEWORK
-        catch (ConfigurationErrorsException ex)
-        {
-            // Wrap exception since only certain exception types are allowed
-            throw new WebException(ex.Message, ex);
-        }
-#endif
-        catch (Exception ex) when (ex is NotSupportedException or ArgumentOutOfRangeException)
-        {
-            // Wrap exception since only certain exception types are allowed
-            throw new WebException(ex.Message, ex);
+            throw wrapped;
         }
         #endregion
-    }
-
-    /// <summary>
-    /// Replaces all characters that are not allowed in HTTP header tokens (e.g., spaces) with dashes.
-    /// </summary>
-    private static string? ToToken(string? value)
-        => value.EmptyAsNull() is {} nonEmpty
-            ? new(nonEmpty.Select(c => IsTokenChar(c) ? c : '-').ToArray())
-            : null;
-
-    private static bool IsTokenChar(char c)
-        => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9'
-            or '!' or '#' or '$' or '%' or '&' or '\'' or '*' or '+' or '-' or '.' or '^' or '_' or '`' or '|' or '~';
-
-    private bool RetryWithCredentials(HttpStatusCode? statusCode)
-    {
-        if (CredentialProvider == null) return false;
-
-        switch (statusCode)
-        {
-            case HttpStatusCode.Unauthorized:
-                _credentials = CredentialProvider.GetCredential(Source, previousIncorrect: _credentials != null);
-                return _credentials != null;
-
-            case HttpStatusCode.ProxyAuthenticationRequired when DefaultProxy is {} defaultProxy && defaultProxy.GetProxy(Source) is {} proxy:
-                var proxyCredentials = CredentialProvider.GetCredential(proxy, previousIncorrect: defaultProxy.HasCustomCredentials());
-                defaultProxy.Credentials = proxyCredentials;
-                _proxyCredentials = proxyCredentials == null ? null : (proxy, proxyCredentials);
-                return proxyCredentials != null;
-
-            default:
-                return false;
-        }
-    }
-
-    private static IWebProxy? DefaultProxy
-#if NETFRAMEWORK
-        => WebRequest.DefaultWebProxy;
-#else
-        => HttpClient.DefaultProxy;
-#endif
-
-    /// <summary>
-    /// Informs the credential provider that the proxy accepted the credentials this task set for it.
-    /// </summary>
-    private void ReportAcceptedProxyCredentials()
-    {
-        if (_proxyCredentials is not var (proxy, proxyCredentials)) return;
-        _proxyCredentials = null; // Only report once
-
-        // The proxy is shared, so another task may have replaced the credentials before the successful request
-        if (!ReferenceEquals(DefaultProxy?.Credentials, proxyCredentials)) return;
-
-        (CredentialProvider as ICredentialFeedback)?.Accepted(proxy, proxyCredentials);
     }
 
     private void HandleHeaders(HttpResponseMessage response)
