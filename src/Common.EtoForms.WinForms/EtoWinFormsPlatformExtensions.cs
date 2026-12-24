@@ -31,6 +31,7 @@ public static class EtoWinFormsPlatformExtensions
 
             platform.Add<SplitButton.IHandler>(() => new SplitButtonWinFormsHandler());
             platform.Add<IFilteredTreeViewFactory>(() => new FilteredTreeViewWinFormsFactory());
+            platform.Add<IPropertyEditor>(() => new PropertyEditorWinForms());
             AddStyles();
             return platform;
         }

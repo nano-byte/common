@@ -14,13 +14,15 @@ public static class PropertyChangedCommandFactory
     /// <param name="e">The event data from the <see cref="PropertyGrid.PropertyValueChanged"/>.</param>
     /// <param name="target">The object the <see cref="PropertyGrid.SelectedObject"/> is target at.</param>
     public static PropertyChangedCommand ToPropertyChangedCommand(this PropertyValueChangedEventArgs e, object target)
-        => new(target, GetProperty(e.ChangedItem!), e.OldValue, e.ChangedItem!.Value);
+        => new(target, e.GetChangedProperty(), e.OldValue, e.ChangedItem!.Value);
 
     /// <summary>
-    /// Gets a descriptor for the property represented by a grid item, relative to the object selected in the <see cref="PropertyGrid"/>.
+    /// Gets a descriptor for the property that was changed, relative to the object selected in the <see cref="PropertyGrid"/>.
     /// </summary>
-    private static PropertyDescriptor GetProperty(GridItem item)
+    /// <param name="e">The event data from the <see cref="PropertyGrid.PropertyValueChanged"/>.</param>
+    public static PropertyDescriptor GetChangedProperty(this PropertyValueChangedEventArgs e)
     {
+        var item = e.ChangedItem!;
         var property = item.PropertyDescriptor!;
         if (item.GridItemType != GridItemType.Property) return property;
 
