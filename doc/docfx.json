@@ -1,7 +1,4 @@
 {
-  "rules": {
-    "InvalidAssemblyReference": "info"
-  },
   "metadata": [
     {
       "src": [
@@ -51,5 +48,8 @@
       "template"
     ],
     "dest": "../artifacts/Documentation"
+  },
+  "rules": {
+    "InvalidAssemblyReference": "info"
   }
 }
