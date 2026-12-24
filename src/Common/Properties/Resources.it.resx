@@ -151,15 +151,15 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="FailedToRollback" xml:space="preserve">
-    <value>Impossibile ripristinare '{0}'.</value>
-    <comment>Automatically translated.</comment>
+    <value>Impossibile eseguire il rollback di '{0}'.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="FailedToStart" xml:space="preserve">
     <value>Impossibile avviare "{0}".</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="FileNotExpectedSize" xml:space="preserve">
-    <value>Il file che doveva essere scaricato da {0} non rispetta le dimensioni previste. La dimensioni previste erano {1} byte. Quelle effettive sono {2} byte.</value>
+    <value>Il file che doveva essere scaricato da {0} non rispetta le dimensioni previste. Le dimensioni previste erano {1} byte. Quelle effettive sono {2} byte.</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="FileNotFound" xml:space="preserve">

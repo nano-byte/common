@@ -227,8 +227,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="ProcessExitCode" xml:space="preserve">
-    <value>«{0} » ha finalizado con el código de salida « {1} ».</value>
-    <comment>Automatically translated.</comment>
+    <value>«{0}» ha finalizado con el código de salida {1}.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="ProcessExitCodeUnexpected" xml:space="preserve">
     <value>Un proceso ha salido con un código de salida inesperado.</value>
@@ -303,8 +303,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>La longitud de los valores de destino debe ser igual a la longitud de oldValues.</value>
-    <comment>Automatically translated.</comment>
+    <value>La longitud de targets debe ser igual a la longitud de oldValues</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
     <value>Detalles técnicos:</value>
@@ -323,8 +323,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="UndoNotAvailable" xml:space="preserve">
-    <value>Este comando de deshacer no se puede ejecutar hasta que se haya ejecutado el comando en cuestión.</value>
-    <comment>Automatically translated.</comment>
+    <value>Este comando de deshacer no se puede ejecutar hasta que se haya ejecutado el comando original.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="UnixSubsystemFail" xml:space="preserve">
     <value>El subsistema Unix no ha podido procesar la solicitud. Es posible que no dispongas de los permisos suficientes.</value>

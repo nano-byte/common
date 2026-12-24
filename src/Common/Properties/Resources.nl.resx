@@ -179,8 +179,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="KeyAlreadyPresent" xml:space="preserve">
-    <value>De sleutel stond al in het woordenboek.</value>
-    <comment>Automatically translated.</comment>
+    <value>De sleutel was al aanwezig in de woordenlijst.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="LaunchNeedsAdmin" xml:space="preserve">
     <value>Om '{0}' te starten hebt u beheerdersrechten nodig.</value>
@@ -203,8 +203,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="NoSystemConfigInPortableMode" xml:space="preserve">
-    <value>De systeemconfiguratie kan niet worden bewerkt in de draagbare modus.</value>
-    <comment>Automatically translated.</comment>
+    <value>De systeemconfiguratie kan niet worden bewerkt in de portable modus.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="OK" xml:space="preserve">
     <value>OK</value>
@@ -255,8 +255,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="RetryDelay" xml:space="preserve">
-    <value>Opnieuw proberen binnen {0} milliseconden vanwege:</value>
-    <comment>Automatically translated.</comment>
+    <value>Nieuwe poging over {0} milliseconden vanwege:</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="Search" xml:space="preserve">
     <value>Zoeken</value>
@@ -303,8 +303,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>De lengte van de doelen moet gelijk zijn aan de lengte van oldValues</value>
-    <comment>Automatically translated.</comment>
+    <value>De lengte van targets moet gelijk zijn aan de lengte van oldValues</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
     <value>Technische details:</value>

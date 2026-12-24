@@ -95,7 +95,7 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="Comment" xml:space="preserve">
-    <value>评论:</value>
+    <value>评论(&amp;C)：</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="CopyFiles" xml:space="preserve">
@@ -243,8 +243,8 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="RememberCredentials" xml:space="preserve">
-    <value>记住登录凭据</value>
-    <comment>Automatically translated.</comment>
+    <value>记住登录凭证</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="ResetValue" xml:space="preserve">
     <value>&amp;重置值</value>
@@ -303,8 +303,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>目标的长度必须等于 oldValues 的长度</value>
-    <comment>Automatically translated.</comment>
+    <value>targets 的长度必须等于 oldValues 的长度</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
     <value>技术细节：</value>

@@ -303,8 +303,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>Panjang target harus sama dengan panjang oldValues</value>
-    <comment>Automatically translated.</comment>
+    <value>Panjang targets harus sama dengan panjang oldValues</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
     <value>Detail teknis:</value>

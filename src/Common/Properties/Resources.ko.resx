@@ -87,8 +87,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="CannotAddCollectionToSelf" xml:space="preserve">
-    <value>이 컬렉션은 그 자체에 추가될 수 없습니다.</value>
-    <comment>Automatically translated.</comment>
+    <value>컬렉션을 자기 자신에 추가할 수 없습니다.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="CannotCanonicalizeDacl" xml:space="preserve">
     <value>DACL은 정보 손실을 초래할 가능성이 있으므로 정규화할 수 없습니다.</value>
@@ -171,7 +171,7 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="InvalidConfigDir" xml:space="preserve">
-    <value>'{0}'가 유효하지 않은 구성 디렉토리일 수 있습니다.</value>
+    <value>'{0}'이(가) 유효하지 않은 구성 디렉터리일 수 있습니다.</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="InvalidCredentials" xml:space="preserve">
@@ -243,8 +243,8 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="RememberCredentials" xml:space="preserve">
-    <value>인증 정보 저장</value>
-    <comment>Automatically translated.</comment>
+    <value>자격 증명 기억</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="ResetValue" xml:space="preserve">
     <value>&amp;값 재설정</value>
@@ -255,8 +255,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="RetryDelay" xml:space="preserve">
-    <value>다음과 같은 이유로 {0} 밀리초 후에 재시도 중입니다:</value>
-    <comment>Automatically translated.</comment>
+    <value>다음과 같은 이유로 {0}밀리초 후에 다시 시도합니다:</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="Search" xml:space="preserve">
     <value>검색</value>
@@ -303,8 +303,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>대상 값의 길이는 oldValues의 길이와 같아야 합니다.</value>
-    <comment>Automatically translated.</comment>
+    <value>targets의 길이는 oldValues의 길이와 같아야 합니다</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
     <value>기술적 세부 정보:</value>
@@ -315,8 +315,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="UnableToLocateAssembly" xml:space="preserve">
-    <value>"{0}"라는 이름의 어셈블리를 찾을 수 없습니다.</value>
-    <comment>Automatically translated.</comment>
+    <value>이름이 "{0}"인 어셈블리를 찾을 수 없습니다.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="UnableToReadBytesFromStream" xml:space="preserve">
     <value>스트림에서 {0} 바이트를 읽을 수 없습니다.</value>
@@ -327,8 +327,8 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="UnixSubsystemFail" xml:space="preserve">
-    <value>유닉스 하위 시스템에서 요청을 처리하지 못했습니다. 권한이 부족할 수 있습니다.</value>
-    <comment>Automatically translated.</comment>
+    <value>Unix 하위 시스템에서 요청을 처리하지 못했습니다. 권한이 부족할 수 있습니다.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="UserName" xml:space="preserve">
     <value>사용자 이름:</value>

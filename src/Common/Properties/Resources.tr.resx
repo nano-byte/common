@@ -303,7 +303,7 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>Hedeflerin uzunluğu eski değerlerin uzunluğuna eşit olmalı</value>
+    <value>targets uzunluğu oldValues uzunluğuna eşit olmalı</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">

@@ -323,8 +323,8 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="UndoNotAvailable" xml:space="preserve">
-    <value>Este comando de anulação não pode ser executado até que o comando em questão tenha sido executado.</value>
-    <comment>Automatically translated.</comment>
+    <value>Este comando de desfazer não pode ser executado até que o comando original tenha sido executado.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="UnixSubsystemFail" xml:space="preserve">
     <value>O subsistema Unix não conseguiu processar o pedido. É possível que não tenha direitos suficientes.</value>

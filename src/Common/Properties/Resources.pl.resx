@@ -151,15 +151,15 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="FailedToRollback" xml:space="preserve">
-    <value>Nie udało się cofnąć operacji „{0} ”.</value>
-    <comment>Automatically translated.</comment>
+    <value>Nie udało się cofnąć operacji dla „{0}”.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="FailedToStart" xml:space="preserve">
     <value>Nie udało się uruchomić programu „{0} ”.</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="FileNotExpectedSize" xml:space="preserve">
-    <value>Plik, który miał zostać pobrany z {0}, nie ma wymaganego rozmiaru. Rozmiar pliku powinien wynosić {1} bajtów, jednak w rzeczywistości jest on równy {2} bajtów.</value>
+    <value>Plik, który miał zostać pobrany z {0}, nie ma wymaganego rozmiaru. Rozmiar pliku powinien wynosić {1} bajtów, jednak w rzeczywistości wynosi {2} bajtów.</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="FileNotFound" xml:space="preserve">

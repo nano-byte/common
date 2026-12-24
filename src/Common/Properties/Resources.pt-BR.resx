@@ -299,7 +299,7 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>O comprimento dos destinos deve ser igual ao comprimento de oldValues</value>
+    <value>O comprimento de targets deve ser igual ao comprimento de oldValues</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
@@ -332,6 +332,10 @@
   </data>
   <data name="Yes" xml:space="preserve">
     <value>Sim</value>
+    <comment>Manually overriden.</comment>
+  </data>
+  <data name="RememberCredentials" xml:space="preserve">
+    <value>Lembrar dados de login</value>
     <comment>Manually overriden.</comment>
   </data>
 </root>

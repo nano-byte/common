@@ -151,8 +151,8 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="FailedToRollback" xml:space="preserve">
-    <value>Échec de la restauration de «{0} ».</value>
-    <comment>Automatically translated.</comment>
+    <value>Échec de l'annulation de « {0} ».</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="FailedToStart" xml:space="preserve">
     <value>Échec du démarrage de «{0} ».</value>
@@ -323,8 +323,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="UndoNotAvailable" xml:space="preserve">
-    <value>Cette commande d'annulation ne peut être exécutée tant que la commande en question n'a pas été exécutée.</value>
-    <comment>Automatically translated.</comment>
+    <value>Cette commande d'annulation ne peut pas être exécutée tant que la commande d'origine n'a pas été exécutée.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="UnixSubsystemFail" xml:space="preserve">
     <value>Le sous-système Unix n'a pas pu traiter la requête. Il se peut que vous ne disposiez pas des droits suffisants.</value>

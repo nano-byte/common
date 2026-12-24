@@ -107,8 +107,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="Days" xml:space="preserve">
-    <value>dny</value>
-    <comment>Automatically translated.</comment>
+    <value>dní</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="DestinationDirExist" xml:space="preserve">
     <value>Cílový adresář již existuje.</value>
@@ -123,7 +123,7 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="ErrorReportCancel" xml:space="preserve">
-    <value>&amp;Neohlašovat</value>
+    <value>&amp;Nenahlašovat</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="ErrorReportComment" xml:space="preserve">
@@ -151,15 +151,15 @@
     <comment>Automatically translated.</comment>
   </data>
   <data name="FailedToRollback" xml:space="preserve">
-    <value>Nepodařilo se vrátit zpět operaci „{0} “.</value>
-    <comment>Automatically translated.</comment>
+    <value>Nepodařilo se vrátit zpět operaci pro „{0}“.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="FailedToStart" xml:space="preserve">
     <value>Nepodařilo se spustit „{0} “.</value>
     <comment>Automatically translated.</comment>
   </data>
   <data name="FileNotExpectedSize" xml:space="preserve">
-    <value>Soubor, který měl být stažen z {0}, nemá očekávanou velikost. Soubor měl mít velikost {1} bajtů, ale ve skutečnosti to bylo jen {2} bajtů.</value>
+    <value>Soubor, který měl být stažen z {0}, nemá očekávanou velikost. Soubor měl mít velikost {1} bajtů, ale ve skutečnosti měl {2} bajtů.</value>
     <comment>Manually overriden.</comment>
   </data>
   <data name="FileNotFound" xml:space="preserve">
@@ -267,8 +267,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="SeekOffsetTooLarge" xml:space="preserve">
-    <value>Pokus o čtení z pozice {0}. Tato pozice se nachází o {1} bajtů dále od pozice v podkladovém proudu {2}, ale vyrovnávací paměť pro vyhledávání může pojmout pouze rozdíl {3} bajtů.</value>
-    <comment>Automatically translated.</comment>
+    <value>Pokus o čtení z pozice {0}. Tato pozice je vzdálena {1} bajtů od pozice {2} v podkladovém proudu, ale vyrovnávací paměť pro vyhledávání umožňuje rozdíl pouze {3} bajtů.</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="ShuttingDownApps" xml:space="preserve">
     <value>Vypínání aplikací</value>
@@ -303,8 +303,8 @@
     <comment>Manually overriden.</comment>
   </data>
   <data name="TargetsOldValuesLength" xml:space="preserve">
-    <value>Délka cílů musí být stejná jako délka oldValues</value>
-    <comment>Automatically translated.</comment>
+    <value>Délka targets musí být stejná jako délka oldValues</value>
+    <comment>Manually overriden.</comment>
   </data>
   <data name="TechnicalDetails" xml:space="preserve">
     <value>Technické detaily:</value>
