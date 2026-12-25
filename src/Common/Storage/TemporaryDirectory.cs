@@ -1,6 +1,8 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using NanoByte.Common.Native;
+
 namespace NanoByte.Common.Storage;
 
 /// <summary>
@@ -55,11 +57,27 @@ public class TemporaryDirectory : IDisposable
 
         try
         {
+            // Junction links block recursive deletion on Windows
+            if (WindowsUtils.IsWindowsNT) DeleteDirectoryLinks();
+
             Directory.Delete(Path, recursive: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warn($"Failed to delete temporary directory: {Path}", ex);
         }
+    }
+
+    private void DeleteDirectoryLinks()
+    {
+        // Collect first, because Walk() still needs to access the links after the callback
+        var links = new List<string>();
+        new DirectoryInfo(Path).Walk(dir =>
+        {
+            if (dir.IsDirectoryLink()) links.Add(dir.FullName);
+        });
+
+        foreach (string link in links)
+            Directory.Delete(link, recursive: false);
     }
 }
