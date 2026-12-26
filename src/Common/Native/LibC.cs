@@ -16,7 +16,7 @@ internal static unsafe partial class LibC
     private const string Lib = "libc";
 
     #region errno
-    private const int EPERM = 1, ENOENT = 2, EACCES = 13, ENOTDIR = 20; // Identical on Linux, MacOS X and FreeBSD
+    public const int EPERM = 1, ENOENT = 2, ENOEXEC = 8, EACCES = 13, ENOTDIR = 20; // Identical on Linux, MacOS X and FreeBSD
 
     /// <summary><c>errno</c> value for an operation that would have to block, e.g., a non-blocking attempt to get a lock held by someone else.</summary>
     public static int EWOULDBLOCK => OperatingSystem.IsLinux() ? 11 : 35; // 35 on MacOS X and FreeBSD
@@ -82,9 +82,20 @@ internal static unsafe partial class LibC
 
     [LibraryImport(Lib, EntryPoint = "chmod", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     public static partial int chmod(string path, uint mode);
+    #endregion
 
-    [LibraryImport(Lib, EntryPoint = "execvp", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
-    public static partial int execvp(string file, nint* argv);
+    #region exec
+    /// <param name="path">The path of the executable to run.</param>
+    /// <param name="argv">The command-line arguments, starting with the name of the executable. Must end with <c>null</c>.</param>
+    /// <param name="envp">The environment variables. Must end with <c>null</c>.</param>
+    [LibraryImport(Lib, EntryPoint = "execve", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial int execve(string path, string?[] argv, string?[] envp);
+
+    public const int SIGPIPE = 13; // Identical on Linux, MacOS X and FreeBSD
+    public const nint SIG_DFL = 0;
+
+    [LibraryImport(Lib, EntryPoint = "signal")]
+    public static partial nint signal(int signum, nint handler);
     #endregion
 
     #region stat

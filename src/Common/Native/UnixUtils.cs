@@ -7,7 +7,9 @@ using System.Runtime.Versioning;
 using System.Runtime.InteropServices;
 
 #if NET
+using System.Collections;
 using System.Text.RegularExpressions;
+using NanoByte.Common.Storage;
 #endif
 
 namespace NanoByte.Common.Native;
@@ -126,31 +128,44 @@ public static class UnixUtils
     /// <exception cref="UnauthorizedAccessException">The executable could not be run because of insufficient rights.</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
     [DoesNotReturn]
-    public static unsafe void Exec([Localizable(false)] string path, [Localizable(false)] params string[] arguments)
+    public static void Exec([Localizable(false)] string path, [Localizable(false)] params string[] arguments)
     {
             if (path == null) throw new ArgumentNullException(nameof(path));
             if (arguments == null) throw new ArgumentNullException(nameof(arguments));
 
-            // argv must be null-terminated
-            var argv = new nint[arguments.Length + 2];
-            Exception error;
-            try
-            {
-                argv[0] = Marshal.StringToCoTaskMemUTF8(path);
-                for (int i = 0; i < arguments.Length; i++)
-                    argv[i + 1] = Marshal.StringToCoTaskMemUTF8(arguments[i]);
+            // .NET does not write changes to environment variables (including PATH) back to the native environment, so execvp would not see them
+            string?[] environment = [..Environment.GetEnvironmentVariables().Cast<DictionaryEntry>().Select(x => $"{x.Key}={x.Value}"), null];
+            string[] files = path.Contains('/')
+                ? [path]
+                : [..GetExecSearchPath().Select(dir => $"{dir}/{path}")]; // Do not normalize, because .. may follow a symlink
 
-                fixed (nint* argvPtr = argv)
-                    LibC.execvp(path, argvPtr); // Only returns on error
-                error = LibC.GetLastError(path);
-            }
-            finally
+            // The .NET runtime ignores SIGPIPE and ignored signals stay ignored after execve
+            nint previousHandler = LibC.signal(LibC.SIGPIPE, LibC.SIG_DFL);
+
+            Exception error = new FileNotFoundException(string.Format(Resources.FileNotFound, path), path);
+            foreach (string file in files)
             {
-                foreach (nint arg in argv)
-                    Marshal.FreeCoTaskMem(arg);
+                // Only returns on error
+                LibC.execve(file, [path, ..arguments, null], environment);
+                if (Marshal.GetLastPInvokeError() == LibC.ENOEXEC) // Run scripts without a shebang using the default shell, like execvp does
+                    LibC.execve("/bin/sh", ["/bin/sh", file, ..arguments, null], environment);
+
+                // Keep searching if the file is missing or the user may not execute it, like execvp does
+                int errno = Marshal.GetLastPInvokeError();
+                if (errno is LibC.ENOENT or LibC.ENOTDIR) continue;
+                error = LibC.GetLastError(file);
+                if (errno != LibC.EACCES) break;
             }
+
+            LibC.signal(LibC.SIGPIPE, previousHandler); // .NET keeps running and relies on the previous handling
             throw error;
     }
+
+    /// <summary>
+    /// Returns the directories to search for executables in. Falls back to the same default as <c>execvp</c> if <c>PATH</c> is not set.
+    /// </summary>
+    private static string[] GetExecSearchPath()
+        => Environment.GetEnvironmentVariable("PATH") == null ? ["/bin", "/usr/bin"] : Locations.GetSearchPath();
 #endif
     #endregion
 
