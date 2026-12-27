@@ -70,6 +70,7 @@ public static class WindowsMutex
             return Marshal.GetLastWin32Error() switch
             {
                 (int)WIN32_ERROR.ERROR_FILE_NOT_FOUND => false, // No existing mutex found
+                (int)WIN32_ERROR.ERROR_ACCESS_DENIED => true, // Existing mutex, but no access
                 var code => throw new Win32Exception(code)
             };
         }

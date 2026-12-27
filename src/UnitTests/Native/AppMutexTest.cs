@@ -2,6 +2,8 @@
 // Licensed under the MIT License
 
 using System.Runtime.CompilerServices;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Threading.Tasks;
 
 namespace NanoByte.Common.Native;
@@ -69,6 +71,33 @@ public class AppMutexTest
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void CreateWithoutReference(string mutexName)
         => AppMutex.Create(mutexName);
+
+    [SupportedOSPlatform("windows")]
+    private static Mutex CreateGlobalMutex(string name, string sddl)
+    {
+        var security = new MutexSecurity();
+        security.SetSecurityDescriptorSddlForm(sddl);
+#if NET
+        return MutexAcl.Create(initiallyOwned: false, $@"Global\{name}", out _, security);
+#else
+        return new Mutex(initiallyOwned: false, $@"Global\{name}", out _, security);
+#endif
+    }
+
+    /// <summary>
+    /// Ensures mutexes that cannot be opened are still detected.
+    /// </summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void TestProbeAccessDenied()
+    {
+        Assert.SkipUnless(WindowsUtils.IsWindowsNT, reason: "Only Windows has mutexes with access control lists");
+
+        string mutexName = RandomName();
+        using (CreateGlobalMutex(mutexName, "D:P(A;;GA;;;SY)")) // Only accessible to SYSTEM
+            AppMutex.Probe(mutexName).Should().BeTrue();
+        AppMutex.Probe(mutexName).Should().BeFalse();
+    }
 
     /// <summary>
     /// Ensures names do not need to be valid file names.
