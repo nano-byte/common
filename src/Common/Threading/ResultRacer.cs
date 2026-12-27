@@ -42,15 +42,15 @@ public sealed class ResultRacer<T>(CancellationToken cancellationToken = default
         {
             if (factory(_competitionCancellation.Token) is {} result)
             {
+                _completion.TrySetResult(result); // Must happen before cancelling, since competitors may react to cancellation with results or exceptions of their own
                 _competitionCancellation.Cancel(); // Cancel all competing runs
-                _completion.TrySetResult(result);
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) {}
         catch (Exception ex)
         {
-            _competitionCancellation.Cancel(); // Cancel all competing runs
             _completion.TrySetException(ex);
+            _competitionCancellation.Cancel(); // Cancel all competing runs
         }
     }
 
@@ -68,15 +68,15 @@ public sealed class ResultRacer<T>(CancellationToken cancellationToken = default
         {
             if (await factory(_competitionCancellation.Token) is {} result)
             {
+                _completion.TrySetResult(result); // Must happen before cancelling, since competitors may react to cancellation with results or exceptions of their own
                 _competitionCancellation.Cancel(); // Cancel all competing runs
-                _completion.TrySetResult(result);
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) {}
         catch (Exception ex)
         {
-            _competitionCancellation.Cancel(); // Cancel all competing runs
             _completion.TrySetException(ex);
+            _competitionCancellation.Cancel(); // Cancel all competing runs
         }
     }
 

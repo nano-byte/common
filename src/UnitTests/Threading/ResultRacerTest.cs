@@ -5,6 +5,21 @@ namespace NanoByte.Common.Threading;
 
 public class ResultRacerTest
 {
+    [Fact]
+    public void FirstResultWinsDespiteFailingCancellationCallback()
+    {
+        using var racer = new ResultRacer<string>(TestContext.Current.CancellationToken);
+        racer.TrySetResult(cancellationToken =>
+        {
+            cancellationToken.Register(() => throw new IOException("loser"));
+            return null;
+        });
+
+        racer.TrySetResult(_ => "winner");
+
+        racer.GetResult().Should().Be("winner");
+    }
+
     [Fact(Skip = "Slow")]
     public void Sync()
     {
