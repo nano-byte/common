@@ -184,4 +184,61 @@ public class UnixUtilsTest
         UnixUtils.GetFstabFileSystem(new StringReader(fstab), "/mnt/other").Should().BeNull();
     }
 #endif
+
+#if NET
+    [Fact]
+    public void TestGetXattrUnreadable()
+    {
+        Assert.SkipUnless(UnixUtils.IsLinux || UnixUtils.IsMacOSX, "Extended attributes are only supported on Linux and macOS");
+        Assert.SkipWhen(Environment.IsPrivilegedProcess, "root can read files regardless of their permissions");
+
+        using var tempFile = new TemporaryFile("unit-tests");
+        try
+        {
+            UnixUtils.SetXattr(tempFile, "user.test", [1, 2, 3]);
+        }
+        catch (IOException)
+        {
+            Assert.Skip("File system does not support extended attributes");
+        }
+
+        File.SetUnixFileMode(tempFile, UnixFileMode.None);
+        Assert.Throws<UnauthorizedAccessException>(() => UnixUtils.GetXattr(tempFile, "user.test"));
+        Assert.Throws<UnauthorizedAccessException>(() => FileUtils.ReadExtendedMetadata(tempFile, "test"));
+    }
+
+    [Fact]
+    public void TestGetXattrMissingFile()
+    {
+        Assert.SkipUnless(UnixUtils.IsLinux || UnixUtils.IsMacOSX, "Extended attributes are only supported on Linux and macOS");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        Assert.Throws<FileNotFoundException>(() => UnixUtils.GetXattr(Path.Combine(tempDir, "missing"), "user.test"));
+    }
+
+    [Fact]
+    public void TestGetXattrEmpty()
+    {
+        Assert.SkipUnless(UnixUtils.IsLinux || UnixUtils.IsMacOSX, "Extended attributes are only supported on Linux and macOS");
+
+        using var tempFile = new TemporaryFile("unit-tests");
+        try
+        {
+            UnixUtils.SetXattr(tempFile, "user.test", []);
+        }
+        catch (IOException)
+        {
+            Assert.Skip("File system does not support extended attributes");
+        }
+
+        UnixUtils.GetXattr(tempFile, "user.test").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TestGetXattrUnsupportedFileSystem()
+    {
+        Assert.SkipUnless(UnixUtils.IsLinux, "Uses a Linux pseudo file system");
+        UnixUtils.GetXattr("/proc/version", "user.test").Should().BeNull();
+    }
+#endif
 }

@@ -21,6 +21,15 @@ internal static unsafe partial class LibC
     /// <summary><c>errno</c> value for an operation that would have to block, e.g., a non-blocking attempt to get a lock held by someone else.</summary>
     public static int EWOULDBLOCK => OperatingSystem.IsLinux() ? 11 : 35; // 35 on MacOS X and FreeBSD
 
+    /// <summary><c>errno</c> value for a buffer that is too small for the result.</summary>
+    public const int ERANGE = 34; // Identical on Linux, MacOS X and FreeBSD
+
+    /// <summary>Determines whether an <c>errno</c> value indicates that an extended attribute does not exist or that the file system does not support extended attributes.</summary>
+    public static bool IsMissingXattr(int errno)
+        => OperatingSystem.IsLinux()
+            ? errno is 61 or 95 // ENODATA, ENOTSUP
+            : errno is 93 or 45 or 102; // ENOATTR, ENOTSUP, EOPNOTSUPP on MacOS X
+
     /// <summary>
     /// Creates an exception for the <c>errno</c> value set by the last P/Invoke call.
     /// </summary>

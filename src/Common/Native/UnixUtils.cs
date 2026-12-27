@@ -420,7 +420,10 @@ public static class UnixUtils
     /// </summary>
     /// <param name="path">The path of the file to read the attribute from.</param>
     /// <param name="name">The name of the attribute to read.</param>
-    /// <returns>The contents of the attribute as a byte array; <c>null</c> if there was a problem reading the file or extended attributes are not supported on this platform.</returns>
+    /// <returns>The contents of the attribute as a byte array; <c>null</c> if the attribute does not exist or extended attributes are not supported by the file system or on this platform.</returns>
+    /// <exception cref="FileNotFoundException"><paramref name="path"/> does not exist.</exception>
+    /// <exception cref="IOException">The underlying Unix subsystem failed to process the request.</exception>
+    /// <exception cref="UnauthorizedAccessException">The underlying Unix subsystem denied the request because of insufficient rights.</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static byte[]? GetXattr([Localizable(false)] string path, [Localizable(false)] string name)
     {
@@ -429,14 +432,22 @@ public static class UnixUtils
             if (name == null) throw new ArgumentNullException(nameof(name));
             if (!IsLinux && !IsMacOSX) return null;
 
-            // Query size first
-            nint size = LibC.GetXattr(path, name, Span<byte>.Empty);
-            if (size < 0) return null;
+            while (true)
+            {
+                // Query size first
+                nint size = LibC.GetXattr(path, name, Span<byte>.Empty);
+                if (size == 0) return [];
+                if (size > 0)
+                {
+                    var data = new byte[size];
+                    size = LibC.GetXattr(path, name, data);
+                    if (size >= 0) return size == data.Length ? data : data[..(int)size];
+                    if (Marshal.GetLastPInvokeError() == LibC.ERANGE) continue; // Attribute has grown since querying the size
+                }
 
-            var data = new byte[size];
-            size = LibC.GetXattr(path, name, data);
-            if (size < 0) return null;
-            return size == data.Length ? data : data[..(int)size];
+                if (LibC.IsMissingXattr(Marshal.GetLastPInvokeError())) return null;
+                throw LibC.GetLastError(path);
+            }
 #else
         throw new PlatformNotSupportedException();
 #endif
