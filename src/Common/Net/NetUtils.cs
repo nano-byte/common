@@ -4,6 +4,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 using NanoByte.Common.Native;
 using Windows.Win32;
@@ -119,17 +120,25 @@ public static class NetUtils
     /// Makes the SSL validation subsystem trust a set of certificates, even if their certificate chain is not trusted.
     /// </summary>
     /// <param name="publicKeys">The public keys of the certificates to trust.</param>
-    /// <remarks>This method affects the global state of the <see cref="AppDomain"/>. Calling it more than once is not cumulative and will overwrite previous certificates. You should call this method exactly once near the beginning of your application.</remarks>
+    /// <remarks>This method affects the global state of the <see cref="AppDomain"/>. On .NET it only affects <see cref="DownloadFile"/> and the legacy <see cref="WebRequest"/> API, but not other <see cref="System.Net.Http.HttpClient"/>s. Calling it more than once is not cumulative and will overwrite previous certificates. You should call this method exactly once near the beginning of your application.</remarks>
     public static void TrustCertificates(params string[] publicKeys)
     {
         #region Sanity checks
         if (publicKeys == null) throw new ArgumentNullException(nameof(publicKeys));
         #endregion
 
-        ServicePointManager.ServerCertificateValidationCallback = (_, certificate, _, sslPolicyErrors)
-            => sslPolicyErrors == SslPolicyErrors.None
-            || sslPolicyErrors == SslPolicyErrors.RemoteCertificateChainErrors && certificate != null && publicKeys.Contains(certificate.GetPublicKeyString());
+        _trustedPublicKeys = [..publicKeys];
+        ServicePointManager.ServerCertificateValidationCallback = ValidateServerCertificate;
     }
+
+    private static volatile string[] _trustedPublicKeys = [];
+
+    /// <summary>
+    /// Accepts valid certificates as well as certificates that have an untrusted chain but were passed to <see cref="TrustCertificates"/>.
+    /// </summary>
+    internal static bool ValidateServerCertificate(object sender, X509Certificate? certificate, X509Chain? chain, SslPolicyErrors sslPolicyErrors)
+        => sslPolicyErrors == SslPolicyErrors.None
+        || sslPolicyErrors == SslPolicyErrors.RemoteCertificateChainErrors && certificate != null && _trustedPublicKeys.Contains(certificate.GetPublicKeyString());
 
     /// <summary>
     /// Returns the current state of the internet connection.

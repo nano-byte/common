@@ -104,6 +104,7 @@ public class DownloadFile : TaskBase
         {
             Proxy = new CurrentDefaultProxy(),
             PooledConnectionLifetime = TimeSpan.FromMinutes(1),
+            SslOptions = {RemoteCertificateValidationCallback = NetUtils.ValidateServerCertificate}, // Ignores ServicePointManager
 #endif
             AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
         }

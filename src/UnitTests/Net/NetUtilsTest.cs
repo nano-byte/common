@@ -2,6 +2,9 @@
 // Licensed under the MIT License
 
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using NanoByte.Common.Streams;
 
 namespace NanoByte.Common.Net;
 
@@ -55,6 +58,71 @@ public class NetUtilsTest
 #if NET
             System.Net.Http.HttpClient.DefaultProxy = previousClientProxy;
 #endif
+        }
+    }
+
+    private static string Download(Uri uri)
+    {
+        string? result = null;
+        new DownloadFile(uri, stream => result = stream.ReadToString()).Run(TestContext.Current.CancellationToken);
+        return result!;
+    }
+
+    private static X509Certificate2 CreateCertificate(string hostName)
+    {
+        using var key = RSA.Create();
+        key.KeySize = 2048;
+        var request = new CertificateRequest($"CN={hostName}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var alternativeName = new SubjectAlternativeNameBuilder();
+        alternativeName.AddDnsName(hostName);
+        request.CertificateExtensions.Add(alternativeName.Build());
+
+        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var pfx = certificate.Export(X509ContentType.Pfx); // SslStream does not support ephemeral keys on Windows
+#if NET
+        return X509CertificateLoader.LoadPkcs12(pfx, password: null);
+#else
+        return new(pfx);
+#endif
+    }
+
+    [Fact]
+    public void TestTrustCertificates()
+    {
+        using var certificate = CreateCertificate("localhost");
+        using var otherCertificate = CreateCertificate("localhost");
+        using var mismatchedCertificate = CreateCertificate("other.invalid");
+        using var server = StartTlsServer(certificate);
+        using var otherServer = StartTlsServer(otherCertificate);
+        using var mismatchedServer = StartTlsServer(mismatchedCertificate);
+
+        try
+        {
+            ShouldBeRejected(server);
+
+            NetUtils.TrustCertificates("dummy", certificate.GetPublicKeyString(), mismatchedCertificate.GetPublicKeyString());
+            Download(GetUri(server)).Should().Be("abc");
+            ShouldBeRejected(otherServer, because: "the public key is not listed");
+            ShouldBeRejected(mismatchedServer, because: "name mismatches must not be accepted even for listed public keys");
+
+            NetUtils.TrustCertificates();
+            ShouldBeRejected(server, because: "calls are not cumulative");
+        }
+        finally
+        {
+            NetUtils.TrustCertificates(); // Reset
+        }
+
+        static RawHttpServer StartTlsServer(X509Certificate2 certificate)
+            => new(_ => RawHttpServer.Response("200 OK", "abc"), certificate);
+
+        static Uri GetUri(RawHttpServer server)
+            => new($"https://localhost:{server.Port}/");
+
+        static void ShouldBeRejected(RawHttpServer server, string because = "")
+        {
+            FluentActions.Invoking(() => Download(GetUri(server))).Should().Throw<WebException>(because);
+            server.Requests.Count.Should().BeLessThanOrEqualTo(1);
         }
     }
 }
