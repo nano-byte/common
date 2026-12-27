@@ -266,6 +266,117 @@ public class DownloadFileTest : IDisposable
         download.State.Should().Be(TaskState.Complete);
     }
 
+    private static byte[] RequireCredentials(RawHttpRequest request, string credentials, Func<byte[]>? response = null)
+        => request.Credentials == credentials
+            ? response?.Invoke() ?? RawHttpServer.Response("200 OK", "abc")
+            : RawHttpServer.Unauthorized();
+
+    [Fact]
+    public void TestRedirectToLogin()
+    {
+        using var server = new RawHttpServer(request => request.Target == "/old"
+            ? RawHttpServer.Response("302 Found", "", "Location: /new")
+            : RequireCredentials(request, "user:correct"));
+        var newUri = new Uri(server.Uri, "new");
+        var provider = new CallbackCredentialProvider((_, _) => new("user", "correct"));
+
+        var download = new DownloadFile(new(server.Uri, "old"), stream => stream.ReadAll());
+        download.Run(TestContext.Current.CancellationToken, provider);
+
+        provider.Calls.Should().Equal((newUri, false));
+        provider.Accepted.Should().Equal((newUri, "user"));
+        download.Source.Should().Be(newUri);
+    }
+
+    [Fact]
+    public void TestRedirectToLoginOnOtherOrigin()
+    {
+        using var serverB = new RawHttpServer(request => RequireCredentials(request, "userB:correct"));
+        using var serverA = new RawHttpServer(_ => RawHttpServer.Redirect(serverB.Uri));
+        var provider = new CallbackCredentialProvider((uri, _) => uri == serverB.Uri ? new("userB", "correct") : new("userA", "correct"));
+
+        new DownloadFile(serverA.Uri, stream => stream.ReadAll())
+           .Run(TestContext.Current.CancellationToken, provider);
+
+        provider.Calls.Should().Equal((serverB.Uri, false));
+        serverA.Requests.Should().OnlyContain(x => x.Credentials == null);
+    }
+
+    [Fact]
+    public void TestRedirectBetweenLogins()
+    {
+        using var serverB = new RawHttpServer(request => RequireCredentials(request, "userB:correct"));
+        using var serverA = new RawHttpServer(request => RequireCredentials(request, "userA:correct", () => RawHttpServer.Redirect(serverB.Uri)));
+        var provider = new CallbackCredentialProvider((uri, i) => new(uri == serverB.Uri ? "userB" : "userA", i == 1 ? "wrong" : "correct"));
+
+        new DownloadFile(serverA.Uri, stream => stream.ReadAll())
+           .Run(TestContext.Current.CancellationToken, provider);
+
+        provider.Calls.Should().Equal((serverA.Uri, false), (serverB.Uri, false), (serverB.Uri, true));
+        provider.Accepted.Should().Equal([(serverB.Uri, "userB")], because: "only the credentials for the final server are reported");
+        serverA.Requests.Should().NotContain(x => x.Credentials != null && x.Credentials.StartsWith("userB"));
+        serverB.Requests.Should().NotContain(x => x.Credentials != null && x.Credentials.StartsWith("userA"));
+    }
+
+    [Fact]
+    public void TestRedirectWithinLogin()
+    {
+        using var server = new RawHttpServer(request => RequireCredentials(request, "user:correct",
+            () => request.Target == "/old" ? RawHttpServer.Response("302 Found", "", "Location: /new") : RawHttpServer.Response("200 OK", "abc")));
+        var provider = new CallbackCredentialProvider((_, _) => new("user", "correct"));
+
+        new DownloadFile(new(server.Uri, "old"), stream => stream.ReadAll())
+           .Run(TestContext.Current.CancellationToken, provider);
+
+        provider.Calls.Should().Equal([(new Uri(server.Uri, "old"), false)], because: "the same credentials should be used for the entire origin");
+    }
+
+    [Fact]
+    public void TestRedirectLoopWithinLogin()
+    {
+        using var server = new RawHttpServer(request => RequireCredentials(request, "user:correct",
+            () => RawHttpServer.Response("302 Found", "", $"Location: {(request.Target == "/a" ? "/b" : "/a")}")));
+        var provider = new CallbackCredentialProvider((_, _) => new("user", "correct"));
+
+        new DownloadFile(new(server.Uri, "a"), stream => stream.ReadAll())
+           .Invoking(x => x.Run(TestContext.Current.CancellationToken, provider)).Should().Throw<WebException>();
+
+        provider.Calls.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void TestRunAgainAfterRedirectToOtherOrigin()
+    {
+        using var serverB = new RawHttpServer(_ => RawHttpServer.Response("200 OK", "abc"));
+        using var serverA = new RawHttpServer(request => RequireCredentials(request, "userA:correct", () => RawHttpServer.Redirect(serverB.Uri)));
+        var provider = new CallbackCredentialProvider((_, _) => new("userA", "correct"));
+
+        int calls = 0;
+        var download = new DownloadFile(serverA.Uri, stream =>
+        {
+            if (++calls == 1) throw new IOException("Disk full");
+            stream.ReadAll();
+        });
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken, provider)).Should().Throw<IOException>();
+        download.Run(TestContext.Current.CancellationToken, provider);
+
+        serverB.Requests.Should().HaveCount(2);
+        serverB.Requests.Should().OnlyContain(x => x.Credentials == null);
+    }
+
+    [Fact]
+    public void TestRunAgainWithCredentials()
+    {
+        using var server = new BasicAuthServer("user", "correct");
+        var provider = new CallbackCredentialProvider((_, _) => new("user", "correct"));
+
+        var download = new DownloadFile(server.Uri, stream => stream.ReadAll());
+        download.Run(TestContext.Current.CancellationToken, provider);
+        download.Run(TestContext.Current.CancellationToken, provider);
+
+        provider.Calls.Should().HaveCount(1);
+    }
+
     private sealed class MockCredentialProvider(params NetworkCredential[] credentials) : ICredentialProvider, ICredentialFeedback
     {
         private int _index;

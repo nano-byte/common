@@ -33,7 +33,7 @@ public class DownloadFile : TaskBase
     /// <summary>
     /// The URL the file is to be downloaded from.
     /// </summary>
-    /// <remarks>This value may change once <see cref="TaskState.Data"/> has been reached, based on HTTP redirections.</remarks>
+    /// <remarks>This value may change while the task is running, based on HTTP redirections.</remarks>
     [Description("The URL the file is to be downloaded from.")]
     public Uri Source { get; private set; }
 
@@ -77,9 +77,18 @@ public class DownloadFile : TaskBase
     {}
 
     /// <summary>
-    /// The HTTP Basic Auth credentials to use for downloading the file.
+    /// The HTTP Basic Auth credentials to use for <see cref="Source"/>.
     /// </summary>
     private NetworkCredential? _credentials;
+
+    /// <summary>
+    /// Changes the <see cref="Source"/> after a redirection.
+    /// </summary>
+    private void SetSource(Uri source)
+    {
+        if (source.GetRoot() != Source.GetRoot()) _credentials = null; // Never send credentials to a different server
+        Source = source;
+    }
 
     /// <summary>
     /// The proxy server and the credentials this task set for it, if any.
@@ -131,13 +140,14 @@ public class DownloadFile : TaskBase
     /// <returns><c>true</c> if the download was successful; <c>false</c> if it should be retried with new credentials.</returns>
     private bool TryExecute(bool canRetry)
     {
+        HttpRequestMessage? request = null;
         HttpStatusCode? statusCode = null;
         ICredentials? usedProxyCredentials = null;
         try
         {
             State = TaskState.Header;
             usedProxyCredentials = DefaultProxy?.Credentials;
-            using var response = _httpClient.Send(new(HttpMethod.Get, Source)
+            request = new(HttpMethod.Get, Source)
             {
                 Headers =
                 {
@@ -145,12 +155,13 @@ public class DownloadFile : TaskBase
                     CacheControl = new() { NoCache = NoCache },
                     Authorization = _credentials?.ToBasicAuth()
                 }
-            }, HttpCompletionOption.ResponseHeadersRead, CancellationToken);
+            };
+            using var response = _httpClient.Send(request, HttpCompletionOption.ResponseHeadersRead, CancellationToken);
             statusCode = response.StatusCode;
             response.EnsureSuccessStatusCode();
 
             CancellationToken.ThrowIfCancellationRequested();
-            var credentialSource = Source;
+            var (credentialSource, credentials) = (Source, _credentials); // May be changed by redirections
             HandleHeaders(response);
 
             State = TaskState.Data;
@@ -169,7 +180,7 @@ public class DownloadFile : TaskBase
 
             // Report only after downloading, since saving credentials may involve user interaction
             ReportAcceptedProxyCredentials();
-            if (_credentials != null) (CredentialProvider as ICredentialFeedback)?.Accepted(credentialSource, _credentials);
+            if (credentials != null) (CredentialProvider as ICredentialFeedback)?.Accepted(credentialSource, credentials);
             return true;
         }
         #region Error handling
@@ -182,7 +193,8 @@ public class DownloadFile : TaskBase
             statusCode ??= (ex as HttpRequestException)?.StatusCode; // Set if a proxy refused to open a tunnel for HTTPS
 #endif
 
-            if (canRetry && RetryWithCredentials(statusCode, usedProxyCredentials)) return false;
+            // The HTTP client changes the URI of the request when it follows redirections
+            if (canRetry && RetryWithCredentials(statusCode, request?.RequestUri ?? Source, usedProxyCredentials)) return false;
 
             // Wrap exception to add context and since only certain exception types are allowed
             throw new WebException(string.Format(Resources.FailedToDownload, Source),
@@ -223,19 +235,24 @@ public class DownloadFile : TaskBase
     /// Tries to get new credentials after a request failed.
     /// </summary>
     /// <param name="statusCode">The status code of the response, if any.</param>
+    /// <param name="responseUri">The URI that sent the response. Different from <see cref="Source"/> if there were redirections.</param>
     /// <param name="usedProxyCredentials">The credentials that were set for <see cref="DefaultProxy"/> when the request was sent.</param>
     /// <returns><c>true</c> if the request should be sent again.</returns>
-    private bool RetryWithCredentials(HttpStatusCode? statusCode, ICredentials? usedProxyCredentials)
+    private bool RetryWithCredentials(HttpStatusCode? statusCode, Uri responseUri, ICredentials? usedProxyCredentials)
     {
         if (CredentialProvider == null) return false;
 
         switch (statusCode)
         {
             case HttpStatusCode.Unauthorized:
+                bool redirected = responseUri != Source;
+                SetSource(responseUri);
+                if (redirected && _credentials != null) return true; // The HTTP client drops credentials when it follows redirections
+
                 _credentials = CredentialProvider.GetCredential(Source, previousIncorrect: _credentials != null);
                 return _credentials != null;
 
-            case HttpStatusCode.ProxyAuthenticationRequired when DefaultProxy is {} defaultProxy && defaultProxy.GetProxy(Source) is {} proxy:
+            case HttpStatusCode.ProxyAuthenticationRequired when DefaultProxy is {} defaultProxy && defaultProxy.GetProxy(responseUri) is {} proxy:
                 // The proxy is shared, so another task may have replaced the credentials since the request was sent
                 if (!ReferenceEquals(defaultProxy.Credentials, usedProxyCredentials)) return true;
 
@@ -273,7 +290,7 @@ public class DownloadFile : TaskBase
 
     private void HandleHeaders(HttpResponseMessage response)
     {
-        if (response.RequestMessage?.RequestUri is {} source) Source = source;
+        if (response.RequestMessage?.RequestUri is {} source) SetSource(source);
         if (response.Content.Headers.ContentLength is {} contentLength) // Missing for chunked and compressed responses
         {
             CheckSize(contentLength, endOfStream: true);
