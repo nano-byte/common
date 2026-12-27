@@ -50,6 +50,21 @@ public class WaitTaskTest
     }
 
     [Fact]
+    public void TestTimeout()
+    {
+        using var waitHandle = new ManualResetEvent(false);
+        new WaitTask("Test task", waitHandle, millisecondsTimeout: 50)
+           .Invoking(x => x.Run(TestContext.Current.CancellationToken))
+           .Should().Throw<TimeoutException>();
+    }
+
+    [Fact]
+    public void TestTimeoutNoHandle()
+        => new WaitTask("Test task", millisecondsTimeout: 50)
+          .Invoking(x => x.Run(TestContext.Current.CancellationToken))
+          .Should().Throw<TimeoutException>();
+
+    [Fact]
     public async Task TestCancelNoHandle()
     {
         var task = new WaitTask("Test task");

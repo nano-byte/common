@@ -31,7 +31,8 @@ public sealed class WaitTask([Localizable(true)] string name, WaitHandle? waitHa
     /// <inheritdoc/>
     protected override void Execute()
     {
-        if (_waitHandle == null) CancellationToken.WaitHandle.WaitOne(_millisecondsTimeout);
-        else _waitHandle.WaitOne(CancellationToken, _millisecondsTimeout);
+        if (_waitHandle != null) _waitHandle.WaitOne(CancellationToken, _millisecondsTimeout);
+        else if (CancellationToken.WaitHandle.WaitOne(_millisecondsTimeout)) CancellationToken.ThrowIfCancellationRequested();
+        else throw new TimeoutException();
     }
 }
