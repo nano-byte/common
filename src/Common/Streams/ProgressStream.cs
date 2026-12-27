@@ -28,7 +28,7 @@ public sealed class ProgressStream(Stream underlyingStream, IProgress<long>? pro
 
     /// <inheritdoc/>
     public override int Read(byte[] buffer, int offset, int count)
-        => Report(UnderlyingStream.Read(buffer, offset, count));
+        => Report(UnderlyingStream.Read(buffer, offset, count), requested: count);
 
     /// <inheritdoc/>
     public override void Write(byte[] buffer, int offset, int count)
@@ -41,7 +41,7 @@ public sealed class ProgressStream(Stream underlyingStream, IProgress<long>? pro
     public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
     {
         using var cts = CombineTokens(ct);
-        return Report(await UnderlyingStream.ReadAsync(buffer, offset, count, cts.Token));
+        return Report(await UnderlyingStream.ReadAsync(buffer, offset, count, cts.Token), requested: count);
     }
 
     /// <inheritdoc/>
@@ -58,13 +58,13 @@ public sealed class ProgressStream(Stream underlyingStream, IProgress<long>? pro
 #if NET
     /// <inheritdoc/>
     public override int Read(Span<byte> buffer)
-        => Report(UnderlyingStream.Read(buffer));
+        => Report(UnderlyingStream.Read(buffer), requested: buffer.Length);
 
     /// <inheritdoc/>
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
     {
         using var cts = CombineTokens(ct);
-        return Report(await UnderlyingStream.ReadAsync(buffer, cts.Token));
+        return Report(await UnderlyingStream.ReadAsync(buffer, cts.Token), requested: buffer.Length);
     }
 
     /// <inheritdoc/>
@@ -86,15 +86,16 @@ public sealed class ProgressStream(Stream underlyingStream, IProgress<long>? pro
     private long _counter;
 
     /// <summary>
-    /// Reports the current progress.
+    /// Reports the current progress. Reading zero bytes is only reported if it indicates the end of the stream.
     /// </summary>
     /// <param name="count">Number of bytes read or written in the current operation.</param>
+    /// <param name="requested">The number of bytes that were requested to be read; <c>null</c> when writing.</param>
     /// <returns><paramref name="count"/></returns>
     /// <exception cref="OperationCanceledException">Cancellation has been requested.</exception>
-    private int Report(int count)
+    private int Report(int count, int? requested = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        progress?.Report(Interlocked.Add(ref _counter, count));
+        if (requested != 0) progress?.Report(Interlocked.Add(ref _counter, count));
         return count;
     }
 }

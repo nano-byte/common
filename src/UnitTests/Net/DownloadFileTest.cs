@@ -1,6 +1,7 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using System.IO.Compression;
 using System.Net;
 using NanoByte.Common.Storage;
 using NanoByte.Common.Streams;
@@ -143,6 +144,126 @@ public class DownloadFileTest : IDisposable
         download.Invoking(x => x.Run(TestContext.Current.CancellationToken, provider)).Should().Throw<WebException>();
 
         provider.Calls.Should().Equal((server.Uri, false));
+    }
+
+    private static string Repeat(int count) => new('x', count);
+
+    private static byte[] GZip(string content)
+    {
+        using var buffer = new MemoryStream();
+        using (var gzip = new GZipStream(buffer, CompressionMode.Compress))
+            content.ToStream().CopyTo(gzip);
+        return buffer.ToArray();
+    }
+
+    private static byte[] GZipResponse(string content)
+    {
+        var body = GZip(content);
+        return [..RawHttpServer.Raw("200 OK", "", "Content-Encoding: gzip", $"Content-Length: {body.Length}"), ..body];
+    }
+
+    private static long CountBytes(Stream stream)
+    {
+        var buffer = new byte[100];
+        long count = 0;
+        int read;
+        while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) count += read;
+        return count;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestBytesMaximumWithoutLength(bool compressed)
+    {
+        using var server = new RawHttpServer(_ => compressed ? GZipResponse(Repeat(100000)) : RawHttpServer.Chunked(Repeat(100000)));
+
+        long received = 0;
+        var download = new DownloadFile(server.Uri, stream =>
+        {
+            var buffer = new byte[100];
+            int read;
+            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) received += read;
+        }) {BytesMaximum = 1000};
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken)).Should().Throw<WebException>();
+
+        download.State.Should().Be(TaskState.WebError);
+        received.Should().BeLessThanOrEqualTo(1000);
+    }
+
+    [Theory]
+    [InlineData(999)]
+    [InlineData(1001)]
+    public void TestIncorrectSizeWithoutLength(long bytesTotal)
+    {
+        using var server = new RawHttpServer(_ => RawHttpServer.Chunked(Repeat(1000)));
+
+        var download = new DownloadFile(server.Uri, stream => CountBytes(stream), bytesTotal);
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken)).Should().Throw<WebException>();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestCorrectSizeWithoutLength(bool compressed)
+    {
+        using var server = new RawHttpServer(_ => compressed ? GZipResponse(Repeat(1000)) : RawHttpServer.Chunked(Repeat(1000)));
+
+        long received = 0;
+        new DownloadFile(server.Uri, stream => received = CountBytes(stream), bytesTotal: 1000) {BytesMaximum = 1000}
+           .Run(TestContext.Current.CancellationToken);
+
+        received.Should().Be(1000);
+    }
+
+    [Fact]
+    public void TestCompressedWithUnknownSize()
+    {
+        using var server = new RawHttpServer(_ => GZipResponse(Repeat(1000)));
+
+        long received = 0;
+        new DownloadFile(server.Uri, stream => received = CountBytes(stream)).Run(TestContext.Current.CancellationToken);
+
+        received.Should().Be(1000);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1000)]
+    public void TestConnectionDropped(long bytesTotal)
+    {
+        using var server = new RawHttpServer(_ => RawHttpServer.Raw("200 OK", Repeat(400), "Content-Length: 1000"));
+
+        var download = new DownloadFile(server.Uri, stream => CountBytes(stream), bytesTotal);
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken))
+                .Should().Throw<Exception>().Which.Should().Match(x => x is WebException || x is IOException);
+        download.State.Should().BeOneOf(TaskState.WebError, TaskState.IOError);
+    }
+
+    [Fact]
+    public void TestIncorrectSizeAsync()
+    {
+        using var server = new RawHttpServer(_ => RawHttpServer.Chunked(Repeat(1000)));
+
+        var download = new DownloadFile(server.Uri, stream => stream.CopyToAsync(new MemoryStream()).GetAwaiter().GetResult(), bytesTotal: 10);
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken)).Should().Throw<WebException>();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TestCallbackStopsEarly(bool chunked)
+    {
+        using var server = new RawHttpServer(_ => chunked ? RawHttpServer.Chunked(Repeat(1000)) : RawHttpServer.Response("200 OK", Repeat(1000)));
+
+        var download = new DownloadFile(server.Uri, stream =>
+        {
+            stream.ReadByte();
+            if (!chunked) _ = stream.Read(new byte[1], 0, 0); // Does not indicate the end of the stream. Not supported for chunked responses on .NET Framework.
+        }, bytesTotal: 1000);
+        download.Run(TestContext.Current.CancellationToken);
+
+        download.State.Should().Be(TaskState.Complete);
     }
 
     private sealed class MockCredentialProvider(params NetworkCredential[] credentials) : ICredentialProvider, ICredentialFeedback
