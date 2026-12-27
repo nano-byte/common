@@ -62,7 +62,11 @@ public class CopyDirectory(
         var destinationFile = new FileInfo(PathInDestination(file));
         if (destinationFile.Exists)
         {
-            if (!Overwrite) return;
+            if (!Overwrite)
+            {
+                HandleCollision(file, destinationFile);
+                return;
+            }
             try
             {
                 destinationFile.Attributes &= ~(FileAttributes.ReadOnly | FileAttributes.Hidden);
@@ -89,6 +93,11 @@ public class CopyDirectory(
                 CopyFile(file, destinationFile);
         }
     }
+
+    /// <summary>
+    /// Called when <see cref="Overwrite"/> is <c>false</c> and a file already exists at the destination, e.g., because names collide on a case-insensitive file system. The file is skipped after this returns.
+    /// </summary>
+    private protected virtual void HandleCollision(FileInfo sourceFile, FileInfo destinationFile) {}
 
     /// <summary>
     /// Copies a single file from one location to another. Can be overridden to modify the copying behavior.

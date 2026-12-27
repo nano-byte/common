@@ -39,6 +39,10 @@ public class MoveDirectory([Localizable(false)] string sourcePath, [Localizable(
     }
 
     /// <inheritdoc/>
+    private protected override void HandleCollision(FileInfo sourceFile, FileInfo destinationFile)
+        => throw new IOException($"Cannot move file '{sourceFile.FullName}' because '{destinationFile.FullName}' already exists"); // Skipping the file would cause it to be deleted together with the source
+
+    /// <inheritdoc/>
     protected override void CopyFile(FileInfo sourceFile, FileInfo destinationFile)
     {
         if (Overwrite && destinationFile.Exists) destinationFile.Delete();

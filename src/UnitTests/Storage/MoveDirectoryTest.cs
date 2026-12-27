@@ -84,4 +84,42 @@ public class MoveDirectoryTest
                  .Should().BeEquivalentTo(Path.Combine(source, "subdir"), Path.Combine(source, "subdir", "file"));
         File.ReadAllText(Path.Combine(source, "subdir", "file")).Should().Be("A");
     }
+
+    /// <summary>
+    /// Ensures <see cref="MoveDirectory"/> keeps the source if file names collide at the destination, e.g., when moving to a case-insensitive file system.
+    /// </summary>
+    [Fact]
+    public void KeepSourceOnCollision()
+    {
+        using var source = new TemporaryDirectory("unit-tests");
+        File.WriteAllText(Path.Combine(source, "file1"), "A");
+        File.WriteAllText(Path.Combine(source, "file2"), "B");
+
+        using var destination = new TemporaryDirectory("unit-tests");
+
+        new CollidingMoveDirectory(source, destination)
+           .Invoking(x => x.Run(TestContext.Current.CancellationToken))
+           .Should().Throw<IOException>();
+
+        new[] {source.Path, destination.Path}
+           .SelectMany(Directory.GetFiles).Select(File.ReadAllText)
+           .Should().Contain(["A", "B"], because: "Should not lose any files");
+    }
+
+    /// <summary>
+    /// Simulates a file system where the file names <c>file1</c> and <c>file2</c> collide with each other.
+    /// </summary>
+    private class CollidingMoveDirectory(string sourcePath, string destinationPath) : MoveDirectory(sourcePath, destinationPath)
+    {
+        protected override void CopyFile(FileInfo sourceFile, FileInfo destinationFile)
+        {
+            string directory = destinationFile.DirectoryName!;
+            base.CopyFile(sourceFile, destinationFile);
+            foreach (string name in new[] {"file1", "file2"})
+            {
+                string path = Path.Combine(directory, name);
+                if (!File.Exists(path)) File.WriteAllText(path, "collision");
+            }
+        }
+    }
 }
