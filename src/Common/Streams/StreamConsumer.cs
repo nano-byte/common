@@ -21,6 +21,7 @@ public class StreamConsumer
     private readonly Queue<string> _queue = [];
     private readonly StreamReader _reader;
     private readonly Thread _thread;
+    private Exception? _error;
 
     /// <summary>
     /// Starts reading from the stream in a background thread.
@@ -32,18 +33,42 @@ public class StreamConsumer
         _thread = ThreadUtils.StartBackground(ThreadStart, name: "StreamConsumer");
     }
 
+    [SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes", Justification = "Exceptions are rethrown by WaitForEnd().")]
     private void ThreadStart()
     {
-        while (_reader.ReadLine() is {} line)
+        try
         {
-            lock (_lock)
-                _queue.Enqueue(line);
+            while (_reader.ReadLine() is {} line)
+            {
+                lock (_lock)
+                    _queue.Enqueue(line);
+            }
         }
+        catch (Exception ex)
+        {
+            _error = ex;
+            Drain();
+        }
+    }
+
+    /// <summary>
+    /// Discards any remaining data, so that a process writing to the stream does not block forever (e.g., after a decoding error).
+    /// </summary>
+    [SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes", Justification = "The original exception is more relevant.")]
+    private void Drain()
+    {
+        try
+        {
+            _reader.BaseStream.CopyTo(Stream.Null);
+        }
+        catch (Exception)
+        {}
     }
 
     /// <summary>
     /// Returns the next pending line; <c>null</c> if there are no pending lines.
     /// </summary>
+    /// <remarks>Does not report errors that occurred while reading from the stream. Use <see cref="WaitForEnd"/> to detect these.</remarks>
     public string? ReadLine()
     {
         lock (_lock)
@@ -53,7 +78,13 @@ public class StreamConsumer
     /// <summary>
     /// Waits for <see cref="StreamReader.EndOfStream"/>.
     /// </summary>
-    public void WaitForEnd() => _thread.Join();
+    /// <remarks>Rethrows any exception that occurred while reading from the stream. Lines that were read before that remain available.</remarks>
+    /// <exception cref="IOException">There was a problem reading from the stream.</exception>
+    public void WaitForEnd()
+    {
+        _thread.Join();
+        _error?.Rethrow();
+    }
 
     /// <summary>
     /// Returns all buffered lines that have not been read yet.
