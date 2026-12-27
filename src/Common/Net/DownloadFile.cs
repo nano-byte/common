@@ -92,6 +92,7 @@ public class DownloadFile : TaskBase
 #else
         new SocketsHttpHandler
         {
+            Proxy = new CurrentDefaultProxy(),
             PooledConnectionLifetime = TimeSpan.FromMinutes(1),
 #endif
             AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
@@ -100,6 +101,19 @@ public class DownloadFile : TaskBase
     {
         Timeout = Timeout.InfiniteTimeSpan
     };
+
+#if !NETFRAMEWORK
+    /// <summary>
+    /// Forwards to the current <see cref="HttpClient.DefaultProxy"/>, since <see cref="SocketsHttpHandler"/> only reads the proxy and its credentials once.
+    /// </summary>
+    private sealed class CurrentDefaultProxy : IWebProxy, ICredentials
+    {
+        public ICredentials? Credentials { get => this; set => throw new NotSupportedException(); }
+        public Uri? GetProxy(Uri destination) => HttpClient.DefaultProxy.GetProxy(destination);
+        public bool IsBypassed(Uri host) => HttpClient.DefaultProxy.IsBypassed(host);
+        public NetworkCredential? GetCredential(Uri uri, string authType) => HttpClient.DefaultProxy.Credentials?.GetCredential(uri, authType);
+    }
+#endif
 
     /// <inheritdoc/>
     protected override void Execute()
@@ -117,9 +131,11 @@ public class DownloadFile : TaskBase
     private bool TryExecute(bool canRetry)
     {
         HttpStatusCode? statusCode = null;
+        ICredentials? usedProxyCredentials = null;
         try
         {
             State = TaskState.Header;
+            usedProxyCredentials = DefaultProxy?.Credentials;
             using var response = _httpClient.Send(new(HttpMethod.Get, Source)
             {
                 Headers =
@@ -156,9 +172,11 @@ public class DownloadFile : TaskBase
 #if NETFRAMEWORK
             var webException = ex.InnerException as WebException;
             statusCode ??= (webException?.Response as HttpWebResponse)?.StatusCode;
+#else
+            statusCode ??= (ex as HttpRequestException)?.StatusCode; // Set if a proxy refused to open a tunnel for HTTPS
 #endif
 
-            if (canRetry && RetryWithCredentials(statusCode)) return false;
+            if (canRetry && RetryWithCredentials(statusCode, usedProxyCredentials)) return false;
 
             // Wrap exception to add context and since only certain exception types are allowed
             throw new WebException(string.Format(Resources.FailedToDownload, Source),
@@ -195,7 +213,13 @@ public class DownloadFile : TaskBase
         => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9'
             or '!' or '#' or '$' or '%' or '&' or '\'' or '*' or '+' or '-' or '.' or '^' or '_' or '`' or '|' or '~';
 
-    private bool RetryWithCredentials(HttpStatusCode? statusCode)
+    /// <summary>
+    /// Tries to get new credentials after a request failed.
+    /// </summary>
+    /// <param name="statusCode">The status code of the response, if any.</param>
+    /// <param name="usedProxyCredentials">The credentials that were set for <see cref="DefaultProxy"/> when the request was sent.</param>
+    /// <returns><c>true</c> if the request should be sent again.</returns>
+    private bool RetryWithCredentials(HttpStatusCode? statusCode, ICredentials? usedProxyCredentials)
     {
         if (CredentialProvider == null) return false;
 
@@ -206,7 +230,11 @@ public class DownloadFile : TaskBase
                 return _credentials != null;
 
             case HttpStatusCode.ProxyAuthenticationRequired when DefaultProxy is {} defaultProxy && defaultProxy.GetProxy(Source) is {} proxy:
-                var proxyCredentials = CredentialProvider.GetCredential(proxy, previousIncorrect: defaultProxy.HasCustomCredentials());
+                // The proxy is shared, so another task may have replaced the credentials since the request was sent
+                if (!ReferenceEquals(defaultProxy.Credentials, usedProxyCredentials)) return true;
+
+                // Only report credentials as incorrect if they came from the provider
+                var proxyCredentials = CredentialProvider.GetCredential(proxy, previousIncorrect: _proxyCredentials != null);
                 defaultProxy.Credentials = proxyCredentials;
                 _proxyCredentials = proxyCredentials == null ? null : (proxy, proxyCredentials);
                 return proxyCredentials != null;
