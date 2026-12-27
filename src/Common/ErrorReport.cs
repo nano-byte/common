@@ -3,7 +3,9 @@
 
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Xml;
 using System.Xml.Serialization;
 using NanoByte.Common.Info;
 using NanoByte.Common.Storage;
@@ -75,13 +77,30 @@ public sealed class ErrorReport
     /// <summary>
     /// Serializes the error report to an XML string, removing user-specific information.
     /// </summary>
+    /// <remarks>Characters that are not allowed in XML are replaced with <c>U+FFFD</c>.</remarks>
     [RequiresDynamicCode("XML serialization requires runtime code generation.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "All serialized types are part of this assembly.")]
     public string ToXmlStringAnonymized()
     {
-        string serialized = this.ToXmlString();
+        using var stream = new MemoryStream();
+        using (var writer = new ReportXmlWriter(stream) {Formatting = Formatting.Indented})
+            XmlStorage.GetSerializer(typeof(ErrorReport)).Serialize(writer, this, new XmlSerializerNamespaces([new XmlQualifiedName("", "")]));
+
+        string serialized = EncodingUtils.Utf8.GetString(stream.ToArray());
         return Environment.UserName.Length > 1
             ? serialized.Replace(Environment.UserName, "[USERNAME]")
             : serialized;
+    }
+
+    /// <summary>
+    /// Replaces characters that are not allowed in XML 1.0 (e.g., control characters or unpaired surrogates).
+    /// </summary>
+    private sealed class ReportXmlWriter(Stream stream) : XmlTextWriter(stream, EncodingUtils.Utf8)
+    {
+        private static readonly Regex _illegalChars = new(@"[\0-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]");
+
+        public override void WriteString(string? text)
+            => base.WriteString(text == null ? null : _illegalChars.Replace(text, "\ufffd"));
     }
 
     /// <summary>

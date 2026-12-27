@@ -248,7 +248,7 @@ public static class XmlStorage
 
     private static readonly TransparentCache<Type, XmlSerializer> _serializersWithOverrides = new(type => new(type, _overrides));
 
-    private static XmlSerializer GetSerializer(Type type)
+    internal static XmlSerializer GetSerializer(Type type)
         => Overrides == null
             // XmlSerializer tries to load pre-compiled serializer (which might fail intermittently) and internally caches generated code
             ? ExceptionUtils.Retry<COMException, XmlSerializer>(() => new(type))
