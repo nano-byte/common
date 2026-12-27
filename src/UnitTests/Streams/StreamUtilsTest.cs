@@ -49,6 +49,45 @@ public class StreamUtilsTest
         stream.Read(2).Should().Equal(3, 4);
     }
 
+    [Theory]
+    [InlineData("seekable"), InlineData("non-seekable"), InlineData("seek-buffer")]
+    public void TestSkipToEnd(string type)
+    {
+        using var stream = GetStream(type);
+        stream.Skip(1);
+        stream.Skip(3);
+        stream.ReadByte().Should().Be(-1);
+    }
+
+    [Theory]
+    [InlineData("seekable"), InlineData("non-seekable"), InlineData("seek-buffer")]
+    public void TestSkipBeyondEnd(string type)
+    {
+        using var stream = GetStream(type);
+        stream.Skip(1);
+        stream.Invoking(x => x.Skip(4)).Should().Throw<IOException>();
+        stream.Position.Should().Be(4);
+    }
+
+    private static Stream GetStream(string type)
+    {
+        var stream = new MemoryStream([1, 2, 3, 4]);
+        return type switch
+        {
+            "non-seekable" => new NonSeekableStream(stream),
+            "seek-buffer" => new SeekBufferStream(new UnknownLengthStream(stream)),
+            _ => stream
+        };
+    }
+
+    /// <summary>
+    /// Simulates a stream such as a network connection.
+    /// </summary>
+    private sealed class UnknownLengthStream(Stream underlyingStream) : NonSeekableStream(underlyingStream)
+    {
+        public override long Length => throw new NotSupportedException();
+    }
+
     [Fact]
     public static void TestWriteArray()
     {

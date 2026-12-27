@@ -105,7 +105,7 @@ public static class StreamUtils
 
         /// <summary>
         /// Skips a number of bytes in the stream.
-        /// Uses <see cref="Stream.Seek"/> if supported, <see cref="Stream.Read(byte[],int,int)"/> otherwise.
+        /// Uses <see cref="Stream.Seek"/> if possible, <see cref="Stream.Read(byte[],int,int)"/> otherwise.
         /// </summary>
         /// <param name="count">The number of bytes to skip.</param>
         /// <exception cref="IOException">The desired number of bytes could not be skipped in the stream.</exception>
@@ -116,10 +116,23 @@ public static class StreamUtils
             if (count < 0) throw new ArgumentOutOfRangeException(nameof(count), "Must not be negative.");
             #endregion
 
-            if (stream.CanSeek)
+            // Seeking beyond the end does not cause an error, so fall back to reading if the length is insufficient or unknown
+            if (stream.CanSeek && GetRemaining() >= count)
             {
                 stream.Seek(count, SeekOrigin.Current);
                 return;
+            }
+
+            long? GetRemaining()
+            {
+                try
+                {
+                    return stream.Length - stream.Position;
+                }
+                catch (NotSupportedException)
+                {
+                    return null;
+                }
             }
 
             var pool = System.Buffers.ArrayPool<byte>.Shared;

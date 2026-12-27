@@ -57,4 +57,21 @@ public class OffsetStreamTest
         stream.ReadAll()
               .Should().Equal(2, 3, 4);
     }
+
+    [Fact]
+    public void TestApplyOffsetToEnd()
+    {
+        var stream = new OffsetStream(_underlyingStream);
+        stream.ApplyOffset(5);
+        stream.Length.Should().Be(0);
+        stream.ReadAll().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TestApplyOffsetBeyondEnd()
+    {
+        var stream = new OffsetStream(_underlyingStream);
+        stream.Invoking(x => x.ApplyOffset(10)).Should().Throw<IOException>();
+        stream.Length.Should().Be(5, because: "A failed call should not change the offset");
+    }
 }
