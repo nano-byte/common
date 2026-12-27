@@ -13,7 +13,7 @@ namespace NanoByte.Common.Values.Design;
 /// <summary>
 /// An editor that can be associated with <see cref="TimeSpan"/> and nullable <see cref="TimeSpan"/> properties. Uses <see cref="TimeSpanControl"/>.
 /// </summary>
-/// <remarks>A <c>null</c> value is shown as <see cref="TimeSpan.Zero"/> and remains <c>null</c> if the user leaves it unchanged.</remarks>
+/// <remarks>The value remains exactly the same if the user leaves it unchanged. A <c>null</c> value is shown as <see cref="TimeSpan.Zero"/>.</remarks>
 #if NETFRAMEWORK
 [PermissionSet(SecurityAction.Demand, Name = "FullTrust")]
 #endif
@@ -36,10 +36,11 @@ public class TimeSpanEditor : UITypeEditor
         var editorService = (IWindowsFormsEditorService?)provider.GetService(typeof(IWindowsFormsEditorService));
         if (editorService == null) return value;
 
-        var picker = new TimeSpanControl {Value = value as TimeSpan? ?? TimeSpan.Zero};
+        var initialValue = value as TimeSpan? ?? TimeSpan.Zero;
+        var picker = new TimeSpanControl {Value = initialValue};
         editorService.DropDownControl(picker);
 
         // Do not set a previously unset value just because the drop-down was opened and closed
-        return value == null && picker.Value == TimeSpan.Zero ? null : picker.Value;
+        return picker.Value == initialValue ? value : picker.Value;
     }
 }

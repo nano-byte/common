@@ -1,4 +1,4 @@
-﻿// Copyright Bastian Eicher
+// Copyright Bastian Eicher
 // Licensed under the MIT License
 
 using System.ComponentModel.DataAnnotations;
@@ -10,6 +10,7 @@ namespace NanoByte.Common.Values.Design;
 /// <summary>
 /// An editor that can be associated with <c>float</c> or <c>double</c> properties to provide a <see cref="TrackBar"/> interface.
 /// </summary>
+/// <remarks>The value remains exactly the same if the user leaves the slider unchanged.</remarks>
 public class SliderEditor : NumericEditor
 {
     /// <inheritdoc/>
@@ -31,9 +32,10 @@ public class SliderEditor : NumericEditor
             Minimum = (int)(Convert.ToDouble(range.Minimum) * 40),
             Maximum = (int)(Convert.ToDouble(range.Maximum) * 40),
         };
-        trackBar.Value = ((int)(value * 40)).Clamp(trackBar.Minimum, trackBar.Maximum);
-
+        int initialPosition = trackBar.Value = ((int)(value * 40)).Clamp(trackBar.Minimum, trackBar.Maximum);
         editorService.DropDownControl(trackBar);
-        return trackBar.Value / 40f;
+
+        // Do not round or clamp the value just because the drop-down was opened and closed
+        return trackBar.Value == initialPosition ? value : trackBar.Value / 40f;
     }
 }

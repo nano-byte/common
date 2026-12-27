@@ -33,6 +33,7 @@ public abstract class NumericEditor : UITypeEditor
         double newValue = (range == null)
             ? EditValue(doubleValue, editorService)
             : EditValue(doubleValue, range, editorService);
+        if (newValue.Equals(doubleValue)) return value;
         if (value is float)
             return (float)newValue;
         else
