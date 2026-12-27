@@ -17,7 +17,12 @@ public sealed class Netrc : Dictionary<string, NetworkCredential>
     public static string DefaultPath { get; } = Environment.GetEnvironmentVariable("NETRC") ?? Paths.Combine(Locations.HomeDir, ".netrc");
 
     /// <summary>
-    /// Loads credentials from a .netrc file.
+    /// The credentials to use for hosts that are not listed (<c>default</c> entry); <c>null</c> if there are none.
+    /// </summary>
+    public NetworkCredential? Default { get; set; }
+
+    /// <summary>
+    /// Loads credentials from a .netrc file. Comments (<c>#</c>) and macros (<c>macdef</c>) are ignored.
     /// </summary>
     /// <param name="path">The path of the file to load.</param>
     /// <exception cref="IOException">A problem occurred while loading the file.</exception>
@@ -30,34 +35,50 @@ public sealed class Netrc : Dictionary<string, NetworkCredential>
 
         var result = new Netrc();
 
-        string? previousToken = null, machine = null, login = null, password = null;
+        bool isDefault = false;
+        string? machine = null, login = null, password = null;
 
         void AddCredential()
         {
-            if (machine != null && login != null && password != null && !result.ContainsKey(machine))
-                result.Add(machine, new NetworkCredential(login, password));
-        }
-
-        foreach (string token in File.ReadAllText(path)
-                                     .Split([' ', '\n', '\r', '\t'], StringSplitOptions.RemoveEmptyEntries))
-        {
-            switch (previousToken)
+            if (login != null && password != null)
             {
-                case "machine":
-                    AddCredential();
-                    machine = token;
-                    login = null;
-                    password = null;
-                    break;
-                case "login":
-                    login = token;
-                    break;
-                case "password":
-                    password = token;
-                    break;
+                if (isDefault) result.Default ??= new NetworkCredential(login, password);
+                else if (machine != null && !result.ContainsKey(machine)) result.Add(machine, new NetworkCredential(login, password));
             }
 
-            previousToken = previousToken == null ? token : null;
+            isDefault = false;
+            machine = login = password = null;
+        }
+
+        string? keyword = null;
+        bool inMacro = false;
+        foreach (string line in File.ReadAllLines(path))
+        {
+            if (inMacro)
+            {
+                inMacro = line.Length != 0; // Macros are terminated by an empty line
+                continue;
+            }
+
+            foreach (string token in line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (keyword != null)
+                {
+                    // Ignore values of other keywords, such as "account"
+                    if (keyword == "machine") machine = token;
+                    else if (keyword == "login") login = token;
+                    else if (keyword == "password") password = token;
+                    keyword = null;
+                    continue;
+                }
+
+                inMacro = token == "macdef";
+                if (inMacro || token[0] == '#') break; // Ignore rest of line
+
+                if (token is "machine" or "default") AddCredential();
+                if (token == "default") isDefault = true;
+                else keyword = token;
+            }
         }
 
         AddCredential();

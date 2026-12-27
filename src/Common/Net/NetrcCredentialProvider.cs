@@ -39,12 +39,12 @@ public class NetrcCredentialProvider(ICredentialProvider? innerProvider = null) 
 
         lock (_lock)
         {
-            if (!_rejected.Contains(uri.Host) && _netrc.Value.TryGetValue(uri.Host, out var value))
+            if (!_rejected.Contains(uri.Host) && (_netrc.Value.TryGetValue(uri.Host, out var value) ? value : _netrc.Value.Default) is {} credential)
             {
                 if (!previousIncorrect)
                 {
                     Log.Debug($"Got credentials for {uri.Host} from .netrc file");
-                    return value;
+                    return credential;
                 }
 
                 Log.Error(string.Format(Resources.InvalidCredentials, $"{uri.Host}@.netrc"));
