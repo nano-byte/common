@@ -70,12 +70,20 @@ public static partial class Locations
     /// </summary>
     /// <param name="path">The <see cref="PortableBase"/> value to set.</param>
     /// <returns>Call <see cref="IDisposable.Dispose"/> to restore the original values of <see cref="IsPortable"/> and <see cref="PortableBase"/>.</returns>
-    /// <exception cref="InvalidOperationException">This method has already been called on this thread.</exception>
+    /// <remarks>Calls can be nested. Dispose the returned values in reverse order.</remarks>
     [MustDisposeResource]
     public static IDisposable Redirect(string path)
     {
+        string? previous = RedirectBase;
         RedirectBase = path;
-        return new Disposable(() => RedirectBase = null);
+
+        bool disposed = false;
+        return new Disposable(() =>
+        {
+            if (disposed) return;
+            disposed = true;
+            RedirectBase = previous;
+        });
     }
 
     /// <summary>
