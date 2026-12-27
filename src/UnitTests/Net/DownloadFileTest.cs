@@ -105,6 +105,46 @@ public class DownloadFileTest : IDisposable
         provider.Accepted.Should().ContainSingle().Which.Password.Should().Be("correct");
     }
 
+    [Fact]
+    public void TestCredentialsRepeatedlyRejected()
+    {
+        using var server = new BasicAuthServer("user", "correct");
+        var provider = new CallbackCredentialProvider((_, _) => new("user", "wrong"));
+
+        var download = new DownloadFile(server.Uri, stream => stream.ReadAll());
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken, provider)).Should().Throw<WebException>();
+
+        provider.Calls.Count.Should().BeInRange(2, 10);
+        provider.Calls.Skip(1).Should().OnlyContain(x => x.PreviousIncorrect);
+        provider.Accepted.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TestCredentialsManyAttempts()
+    {
+        using var server = new BasicAuthServer("user", "correct");
+        string[] passwords = ["wrong1", "wrong2", "wrong2", "wrong3", "wrong1", "wrong4", "wrong5", "wrong6", "correct"];
+        var provider = new CallbackCredentialProvider((_, i) => new("user", passwords[i]));
+
+        var download = new DownloadFile(server.Uri, stream => stream.ReadAll());
+        download.Run(TestContext.Current.CancellationToken, provider);
+
+        provider.Calls.Count.Should().Be(passwords.Length, because: "users may need multiple attempts and may repeat a typo");
+        provider.Accepted.Should().Equal((server.Uri, "user"));
+    }
+
+    [Fact]
+    public void TestCredentialsNotAvailable()
+    {
+        using var server = new BasicAuthServer("user", "correct");
+        var provider = new CallbackCredentialProvider((_, _) => null);
+
+        var download = new DownloadFile(server.Uri, stream => stream.ReadAll());
+        download.Invoking(x => x.Run(TestContext.Current.CancellationToken, provider)).Should().Throw<WebException>();
+
+        provider.Calls.Should().Equal((server.Uri, false));
+    }
+
     private sealed class MockCredentialProvider(params NetworkCredential[] credentials) : ICredentialProvider, ICredentialFeedback
     {
         private int _index;

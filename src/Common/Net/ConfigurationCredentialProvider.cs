@@ -17,14 +17,19 @@ namespace NanoByte.Common.Net;
 public class ConfigurationCredentialProvider(IConfiguration configuration) : ICredentialProvider
 {
     /// <inheritdoc/>
-    public NetworkCredential GetCredential(Uri uri, bool previousIncorrect = false)
+    public NetworkCredential? GetCredential(Uri uri, bool previousIncorrect = false)
     {
         #region Sanity checks
         if (uri == null) throw new ArgumentNullException(nameof(uri));
         #endregion
 
+        if (previousIncorrect) return null; // The configuration would only provide the same credentials again
+
         var cred = configuration.GetSection(uri.ToStringRfc());
-        return new NetworkCredential(cred["User"], cred["Password"]);
+        string? user = cred["User"], password = cred["Password"];
+        return string.IsNullOrEmpty(user) && string.IsNullOrEmpty(password)
+            ? null
+            : new NetworkCredential(user, password);
     }
 }
 

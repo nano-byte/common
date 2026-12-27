@@ -104,6 +104,18 @@ public class DownloadFile : TaskBase
     /// <inheritdoc/>
     protected override void Execute()
     {
+        // Give up after 10 attempts if credentials keep getting rejected
+        for (int attempt = 1; !TryExecute(canRetry: attempt < 10); attempt++)
+            Log.Info($"Retrying download for {Source} with credentials");
+    }
+
+    /// <summary>
+    /// Performs a single attempt to download the file.
+    /// </summary>
+    /// <param name="canRetry"><c>false</c> if this is the last attempt.</param>
+    /// <returns><c>true</c> if the download was successful; <c>false</c> if it should be retried with new credentials.</returns>
+    private bool TryExecute(bool canRetry)
+    {
         HttpStatusCode? statusCode = null;
         try
         {
@@ -136,6 +148,7 @@ public class DownloadFile : TaskBase
             // Report only after downloading, since saving credentials may involve user interaction
             ReportAcceptedProxyCredentials();
             if (_credentials != null) (CredentialProvider as ICredentialFeedback)?.Accepted(credentialSource, _credentials);
+            return true;
         }
         #region Error handling
         catch (Exception ex) when (ex.IsHttpRequestException())
@@ -145,12 +158,7 @@ public class DownloadFile : TaskBase
             statusCode ??= (webException?.Response as HttpWebResponse)?.StatusCode;
 #endif
 
-            if (RetryWithCredentials(statusCode))
-            {
-                Log.Info($"Retrying download for {Source} with credentials");
-                Execute();
-                return;
-            }
+            if (canRetry && RetryWithCredentials(statusCode)) return false;
 
             // Wrap exception to add context and since only certain exception types are allowed
             throw new WebException(string.Format(Resources.FailedToDownload, Source),
