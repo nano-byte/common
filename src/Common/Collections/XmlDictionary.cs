@@ -36,6 +36,42 @@ public class XmlDictionary : BindingList<XmlDictionaryEntry>, ICloneable<XmlDict
         base.InsertItem(index, item);
     }
 
+    /// <inheritdoc/>
+    protected override void SetItem(int index, XmlDictionaryEntry item)
+    {
+        var oldItem = this[index];
+        if (!string.IsNullOrEmpty(item.Key) && item.Key != oldItem.Key && ContainsKey(item.Key))
+            throw new ArgumentException(Resources.KeyAlreadyPresent, nameof(item));
+        item.Parent = this;
+
+        base.SetItem(index, item);
+        if (!ReferenceEquals(oldItem, item)) Detach(oldItem);
+    }
+
+    /// <inheritdoc/>
+    protected override void RemoveItem(int index)
+    {
+        var item = this[index];
+        base.RemoveItem(index);
+        Detach(item);
+    }
+
+    /// <inheritdoc/>
+    protected override void ClearItems()
+    {
+        var items = this.ToList();
+        base.ClearItems();
+        foreach (var item in items) Detach(item);
+    }
+
+    /// <summary>
+    /// Stops checking the key of a removed entry for duplicates, unless it was already added to another dictionary.
+    /// </summary>
+    private void Detach(XmlDictionaryEntry item)
+    {
+        if (ReferenceEquals(item.Parent, this)) item.Parent = null;
+    }
+
     /// <summary>
     /// Removes all values assigned to this key.
     /// </summary>

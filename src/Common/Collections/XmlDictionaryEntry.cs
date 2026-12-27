@@ -28,7 +28,7 @@ public sealed class XmlDictionaryEntry : IEquatable<XmlDictionaryEntry>, IClonea
         get => _key ?? "";
         set
         {
-            if (Parent != null && Parent.ContainsKey(value))
+            if (Parent != null && value != Key && Parent.ContainsKey(value))
                 throw new InvalidOperationException(Resources.KeyAlreadyPresent);
             _key = value;
         }
