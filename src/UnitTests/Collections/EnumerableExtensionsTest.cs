@@ -87,6 +87,44 @@ public class EnumerableExtensionsTest
     }
 
     [Fact]
+    public void TestUnsequencedEqualsDuplicates()
+    {
+        new[] {"A", "A", "B"}.UnsequencedEquals(["A", "B", "A"]).Should().BeTrue();
+        new[] {"A", "A", "B"}.UnsequencedEquals(["A", "B", "B"]).Should().BeFalse();
+        new[] {"A", "B", "C"}.UnsequencedEquals(["A", "A", "B"]).Should().BeFalse();
+        new[] {"A", "A", "B"}.UnsequencedEquals(["A", "B", "C"]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void TestUnsequencedEqualsLazy()
+    {
+        static IEnumerable<int> Lazy(params int[] elements) => elements.Select(x => x);
+
+        new[] {1, 2, 3}.UnsequencedEquals(Lazy(3, 2, 1)).Should().BeTrue();
+        new[] {1, 2, 3}.UnsequencedEquals(Lazy(1)).Should().BeFalse();
+        Lazy(1).UnsequencedEquals([1, 2, 3]).Should().BeFalse();
+        Lazy(1, 2, 3).UnsequencedEquals(Lazy()).Should().BeFalse();
+    }
+
+    [Fact]
+    public void TestUnsequencedEqualsNull()
+    {
+        new[] {"A", null, null}.UnsequencedEquals([null, "A", null]).Should().BeTrue();
+        new[] {"A", null, null}.UnsequencedEquals(["A", "A", null]).Should().BeFalse();
+        new[] {"A", "A", null}.UnsequencedEquals(["A", null, null]).Should().BeFalse();
+        new[] {"A", "B"}.UnsequencedEquals(["A", null]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void TestUnsequencedEqualsComparer()
+    {
+        new[] {"A", "a", "B"}.UnsequencedEquals(["b", "A", "A"], StringComparer.OrdinalIgnoreCase).Should().BeTrue();
+        new[] {"A", "a", "B"}.UnsequencedEquals(["b", "B", "A"], StringComparer.OrdinalIgnoreCase).Should().BeFalse();
+        new[] {"A", "a", "B"}.GetUnsequencedHashCode(StringComparer.OrdinalIgnoreCase)
+                             .Should().Be(new[] {"b", "A", "A"}.GetUnsequencedHashCode(StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void TestGetSequencedHashCode()
     {
         new[] {"A", "B", "C"}.GetSequencedHashCode().Should().Be(new[] {"A", "B", "C"}.GetSequencedHashCode());

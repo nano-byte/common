@@ -79,7 +79,7 @@ public static class EnumerableExtensions
     }
 
     /// <summary>
-    /// Determines whether two enumerations contain the same elements disregarding the order they are in.
+    /// Determines whether two enumerations contain the same elements the same number of times, disregarding the order they are in.
     /// </summary>
     /// <param name="first">The first of the two enumerations to compare.</param>
     /// <param name="second">The second of the two enumerations to compare.</param>
@@ -94,8 +94,10 @@ public static class EnumerableExtensions
 
         if (ReferenceEquals(first, second)) return true;
         if (first is ICollection<T> a && second is ICollection<T> b && a.Count != b.Count) return false;
-        var set = new HashSet<T>(first, comparer ?? EqualityComparer<T>.Default);
-        return second.All(set.Contains);
+
+        var firstGroups = first.ToLookup(x => x, comparer);
+        var secondGroups = second.ToLookup(x => x, comparer);
+        return firstGroups.Count == secondGroups.Count && firstGroups.All(x => x.Count() == secondGroups[x.Key].Count());
     }
 
     /// <summary>
