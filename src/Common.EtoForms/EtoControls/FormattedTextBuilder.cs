@@ -61,9 +61,15 @@ public sealed class FormattedTextBuilder
         foreach ((var severity, string message) in GetEntries())
         {
             textArea.Append(message + "\n", scrollToCursor: false);
+
+            // Some platforms count CRLF or surrogate pairs as a single character. Querying TextLength is slow.
+            int end = message.Any(x => x == '\r' || char.IsSurrogate(x))
+                ? textArea.TextLength
+                : position + message.Length + 1;
+
             if (GetColor(severity) is {} color)
-                textArea.Buffer.SetForeground(new Range<int>(position, position + message.Length - 1), color);
-            position += message.Length + 1;
+                textArea.Buffer.SetForeground(new Range<int>(position, end - 2), color); // Inclusive end, without the trailing line break
+            position = end;
         }
 
         return textArea;
