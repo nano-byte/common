@@ -39,6 +39,7 @@ public sealed class AsyncFormWrapper<T> : IDisposable
                 try
                 {
                     var form = init();
+                    if (form.IsDisposed) throw new OperationCanceledException();
                     _ = form.Handle; // Force creation of handle without showing the form
                     form.Disposed += delegate { _context.ExitThread(); };
                     formSource.SetResult(form);
@@ -71,17 +72,15 @@ public sealed class AsyncFormWrapper<T> : IDisposable
     /// <exception cref="OperationCanceledException">The form was closed.</exception>
     public void Post(Action<T> action)
     {
-        try
-        {
-            _form.Value.Invoke(action ?? throw new ArgumentNullException(nameof(action)), _form.Value);
-        }
-        #region Error handling
-        catch (Exception ex) when (ex is InvalidOperationException or InvalidAsynchronousStateException)
-        {
-            Log.Debug($"Message post for {typeof(T).Name} ignored because it was already closed");
-            throw new OperationCanceledException();
-        }
+        #region Sanity checks
+        if (action == null) throw new ArgumentNullException(nameof(action));
         #endregion
+
+        Post(form =>
+        {
+            action(form);
+            return true;
+        });
     }
 
     /// <summary>
@@ -93,18 +92,38 @@ public sealed class AsyncFormWrapper<T> : IDisposable
     /// <exception cref="OperationCanceledException">The form was closed.</exception>
     public TResult Post<TResult>(Func<T, TResult> action)
     {
+        #region Sanity checks
+        if (action == null) throw new ArgumentNullException(nameof(action));
+        #endregion
+
+        var form = _form.Value;
+        TResult result = default!;
+        Exception? actionException = null;
+
         try
         {
-            // ReSharper disable once AssignNullToNotNullAttribute
-            return (TResult)_form.Value.Invoke(action ?? throw new ArgumentNullException(nameof(action)), _form.Value);
+            form.Invoke(new Action(() =>
+            {
+                try
+                {
+                    result = action(form);
+                }
+                catch (Exception ex) when (ex is not ObjectDisposedException || !form.IsDisposed)
+                {
+                    actionException = ex; // Distinguish from Invoke() failing because the form was closed
+                }
+            }));
         }
         #region Error handling
         catch (Exception ex) when (ex is InvalidOperationException or InvalidAsynchronousStateException)
         {
-            Log.Debug($"Message post for {typeof(T).Name} ignored because it was already closed");
+            Log.Debug($"Message post for {typeof(T).Name} ignored because it was already closed", ex);
             throw new OperationCanceledException();
         }
         #endregion
+
+        actionException?.Rethrow();
+        return result;
     }
 
     /// <summary>
