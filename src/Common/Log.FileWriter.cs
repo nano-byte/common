@@ -28,7 +28,7 @@ partial class Log
                 encoderShouldEmitUTF8Identifier: !file.Exists || file.Length > maxSize);
             _fileWriter = new(
                 file.Open(
-                    file is { Exists: true, Length: > maxSize } ? FileMode.Truncate : FileMode.Append,
+                    file is { Exists: true, Length: > maxSize } ? FileMode.Truncate : FileMode.OpenOrCreate,
                     FileAccess.Write,
                     FileShare.ReadWrite), // Allow concurrent writes to same file by other processes
                 encoding);
@@ -66,6 +66,7 @@ partial class Log
 
         try
         {
+            writer.BaseStream.Seek(0, SeekOrigin.End); // Other processes may have appended to or truncated the file
             writer.WriteLine(logLine);
             writer.Flush();
         }
