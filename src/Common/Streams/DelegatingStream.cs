@@ -32,10 +32,10 @@ public abstract class DelegatingStream(Stream underlyingStream) : Stream
     public override bool CanTimeout => UnderlyingStream.CanTimeout;
 
     /// <inheritdoc/>
-    public override int ReadTimeout => UnderlyingStream.ReadTimeout;
+    public override int ReadTimeout { get => UnderlyingStream.ReadTimeout; set => UnderlyingStream.ReadTimeout = value; }
 
     /// <inheritdoc/>
-    public override int WriteTimeout => UnderlyingStream.WriteTimeout;
+    public override int WriteTimeout { get => UnderlyingStream.WriteTimeout; set => UnderlyingStream.WriteTimeout = value; }
 
     /// <inheritdoc/>
     public override long Position { get => UnderlyingStream.Position; set => UnderlyingStream.Position = value; }
