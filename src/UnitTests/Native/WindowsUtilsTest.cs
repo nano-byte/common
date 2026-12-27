@@ -261,4 +261,29 @@ public class WindowsUtilsTest
         WindowsUtils.IsSymlink(@"\\.\NUL").Should().BeFalse();
         WindowsUtils.IsJunction(@"\\.\NUL").Should().BeFalse();
     }
+
+    [Fact]
+    public void TestCreateSymlinkConvertsSlashes()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        Directory.CreateDirectory(Path.Combine(tempDir, "dir", "subdir"));
+        File.WriteAllText(Path.Combine(tempDir, "dir", "subdir", "file"), "data");
+        string fileLink = Path.Combine(tempDir, "file-symlink");
+        string dirLink = Path.Combine(tempDir, "dir-symlink");
+
+        try
+        {
+            FileUtils.CreateSymlink(fileLink, "dir/subdir/file");
+            WindowsUtils.CreateSymlink(dirLink, "./dir/subdir", directory: true);
+        }
+        catch (NotAdminException)
+        {
+            throw new Exception($"{Xunit.v3.DynamicSkipToken.Value}Cannot test NTFS symlinks due to insufficient privileges");
+        }
+
+        File.ReadAllText(fileLink).Should().Be("data", because: "Windows cannot follow relative links containing slashes");
+        File.ReadAllText(Path.Combine(dirLink, "file")).Should().Be("data");
+        WindowsUtils.IsSymlink(fileLink, out string? target).Should().BeTrue();
+        target.Should().Be(@"dir\subdir\file");
+    }
 }

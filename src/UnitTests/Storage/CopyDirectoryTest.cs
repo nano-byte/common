@@ -305,6 +305,25 @@ public class CopyDirectoryTest
             Path.Combine(destination, "subdir", "file"));
     }
 
+#if NET
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> repairs symlinks with slashes in their target, which Windows is unable to follow.
+    /// </summary>
+    [Fact]
+    public void CopySymlinkWithSlashes()
+    {
+        using var source = CreateTestDir();
+        CreateSymlinkOrSkip(Path.Combine(source, "test"), "subdir");
+        File.CreateSymbolicLink(Path.Combine(source, "file-symlink"), "subdir/file");
+
+        using var destination = new TemporaryDirectory("unit-tests");
+
+        new CopyDirectory(source, destination).Run(TestContext.Current.CancellationToken);
+
+        File.ReadAllText(Path.Combine(destination, "file-symlink")).Should().Be("A");
+    }
+#endif
+
     [MustDisposeResource]
     internal static TemporaryDirectory CreateTestDir()
     {

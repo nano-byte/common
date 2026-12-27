@@ -405,7 +405,7 @@ public static class WindowsUtils
     /// Creates a symbolic link for a file or directory.
     /// </summary>
     /// <param name="sourcePath">The path of the link to create.</param>
-    /// <param name="targetPath">The path of the existing file or directory to point to (relative to <paramref name="sourcePath"/>).</param>
+    /// <param name="targetPath">The path of the existing file or directory to point to (relative to <paramref name="sourcePath"/>). Slashes are converted to backslashes.</param>
     /// <exception cref="IOException">There was an IO problem creating the symlink.</exception>
     /// <exception cref="NotAdminException">You lack the privilege for creating symbolic links.</exception>
     /// <exception cref="UnauthorizedAccessException">You have insufficient rights to create the symbolic link.</exception>
@@ -432,7 +432,7 @@ public static class WindowsUtils
     /// Creates a symbolic link for a file or directory.
     /// </summary>
     /// <param name="sourcePath">The path of the link to create.</param>
-    /// <param name="targetPath">The path of the file or directory to point to (relative to <paramref name="sourcePath"/>). Does not need to exist.</param>
+    /// <param name="targetPath">The path of the file or directory to point to (relative to <paramref name="sourcePath"/>). Does not need to exist. Slashes are converted to backslashes.</param>
     /// <param name="directory"><c>true</c> to create a directory symbolic link; <c>false</c> to create a file symbolic link.</param>
     /// <exception cref="IOException">There was an IO problem creating the symlink.</exception>
     /// <exception cref="NotAdminException">You lack the privilege for creating symbolic links.</exception>
@@ -447,6 +447,9 @@ public static class WindowsUtils
         #endregion
 
         if (!IsWindowsVista) throw new PlatformNotSupportedException(Resources.OnlyAvailableOnWindows);
+
+        // Windows stores relative targets verbatim but only accepts backslashes when following links
+        targetPath = Paths.ToNative(targetPath);
 
         var flags = directory ? SYMBOLIC_LINK_FLAGS.SYMBOLIC_LINK_FLAG_DIRECTORY : 0;
 
