@@ -44,6 +44,7 @@ public static partial class ProcessUtils
                 {
                     (int)WIN32_ERROR.ERROR_CANCELLED => new OperationCanceledException(),
                     (int)WIN32_ERROR.ERROR_ELEVATION_REQUIRED => new NotAdminException(string.Format(Resources.LaunchNeedsAdmin, startInfo.FileName)),
+                    _ when IsExecutableMissing(startInfo, ex.NativeErrorCode) => new FileNotFoundException(ex.Message, startInfo.FileName, ex),
                     _ => new IOException(ex.Message, ex)
                 };
             }
@@ -179,6 +180,22 @@ public static partial class ProcessUtils
             fileName = startInfo.FileName;
             arguments = startInfo.Arguments;
         }
+    }
+
+    /// <summary>
+    /// Determines whether starting a process failed because the executable itself, rather than something else it needs, is missing.
+    /// </summary>
+    private static bool IsExecutableMissing(ProcessStartInfo startInfo, int errorCode)
+    {
+        // ERROR_FILE_NOT_FOUND on Windows and ENOENT on Unix have the same value
+        if (errorCode != (int)WIN32_ERROR.ERROR_FILE_NOT_FOUND
+         && !(WindowsUtils.IsWindows && errorCode == (int)WIN32_ERROR.ERROR_PATH_NOT_FOUND)) return false;
+
+        // Unix reports a missing working directory with the same error code
+        if (!string.IsNullOrEmpty(startInfo.WorkingDirectory) && !Directory.Exists(startInfo.WorkingDirectory)) return false;
+
+        // Unix reports a missing script interpreter with the same error code
+        return WindowsUtils.IsWindows || !File.Exists(startInfo.FileName);
     }
 
     /// <summary>

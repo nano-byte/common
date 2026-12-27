@@ -641,6 +641,48 @@ public class ProcessUtilsTest
     }
 
     [Fact]
+    public void StartThrowsIfExecutableMissing()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+
+        foreach (string path in new[] {"does-not-exist-anywhere", Path.Combine(tempDir, "missing"), Path.Combine(tempDir, "missing-dir", "missing")})
+        {
+            Action action = () => new ProcessStartInfo(path) {UseShellExecute = false}.Start();
+            action.Should().Throw<FileNotFoundException>().Which.FileName.Should().Be(path);
+        }
+    }
+
+    [Fact]
+    public void StartDoesNotReportMissingWorkingDirectoryAsMissingExecutable()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        var startInfo = WindowsUtils.IsWindows
+            ? new ProcessStartInfo("cmd.exe", "/c exit")
+            : new ProcessStartInfo("/bin/sh", "-c exit");
+        startInfo.UseShellExecute = false;
+        startInfo.WorkingDirectory = Path.Combine(tempDir, "missing");
+
+        Action action = () => startInfo.Start();
+        action.Should().Throw<IOException>().Which.Should().NotBeOfType<FileNotFoundException>();
+    }
+
+#if NET
+    [Fact]
+    public void StartDoesNotReportMissingInterpreterAsMissingExecutable()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, reason: "Only Unixoid systems support shebangs");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string script = Path.Combine(tempDir, "script");
+        File.WriteAllText(script, "#!/does/not/exist\n");
+        FileUtils.SetExecutable(script, true);
+
+        Action action = () => new ProcessStartInfo(script).Start();
+        action.Should().Throw<IOException>().Which.Should().NotBeOfType<FileNotFoundException>();
+    }
+#endif
+
+    [Fact]
     public async Task RunAsyncPassesExitCode()
     {
         var startInfo = WindowsUtils.IsWindows
