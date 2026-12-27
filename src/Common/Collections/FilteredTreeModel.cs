@@ -34,7 +34,7 @@ public sealed class FilteredTreeModel<T> where T : INamed
     /// <summary>
     /// The objects to be listed in the tree.
     /// </summary>
-    /// <remarks>Changes within the collection raise <see cref="Changed"/>. Setting this clears <see cref="CheckedEntries"/>, but keeps <see cref="SelectedEntry"/> if the new collection contains an entry with the same name.</remarks>
+    /// <remarks>Changes within the collection raise <see cref="Changed"/>, unless <see cref="TrackChanges"/> is <c>false</c>. Setting this clears <see cref="CheckedEntries"/>, but keeps <see cref="SelectedEntry"/> if the new collection contains an entry with the same name.</remarks>
     [SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly", Justification = "This model is supposed to represent a live and mutable collection")]
     public NamedCollection<T>? Entries
     {
@@ -44,11 +44,32 @@ public sealed class FilteredTreeModel<T> where T : INamed
             // Keep track of any changes within the collection
             _entries?.CollectionChanged -= OnCollectionChanged;
             _entries = value;
-            _entries?.CollectionChanged += OnCollectionChanged;
+            if (TrackChanges) _entries?.CollectionChanged += OnCollectionChanged;
 
             OnEntriesChanged(checkedEntries: []);
         }
     }
+
+    /// <summary>
+    /// Controls whether changes within <see cref="Entries"/> are tracked.
+    /// </summary>
+    /// <remarks>Turn this off once the frontend is no longer in use, since <see cref="Entries"/> would otherwise keep it alive. Turning it on again catches up with any changes made in the meantime.</remarks>
+    public bool TrackChanges
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+
+            if (value)
+            {
+                _entries?.CollectionChanged += OnCollectionChanged;
+                SyncEntries();
+            }
+            else _entries?.CollectionChanged -= OnCollectionChanged;
+        }
+    } = true;
 
     private void OnCollectionChanged(object sender) => SyncEntries();
 

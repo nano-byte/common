@@ -363,6 +363,42 @@ public class FilteredTreeModelTest
         events.Should().Equal("tree", "selected");
     }
 
+    [Fact]
+    public void TrackChangesCanBePaused()
+    {
+        var model = CreateModel("a", "b");
+        var entries = model.Entries!;
+        model.SelectedEntry = entries["a"];
+        model.CheckedEntries.Add(entries["b"]);
+        var events = RecordEvents(model);
+
+        model.TrackChanges = false;
+        entries.Remove("a");
+        events.Should().BeEmpty();
+
+        model.TrackChanges = true;
+        model.SelectedEntry.Should().BeNull();
+        model.CheckedEntries.Should().Equal(entries["b"]);
+        events.Should().Equal("tree", "selected");
+
+        events.Clear();
+        entries.Remove("b");
+        events.Should().Equal("tree", "checked");
+    }
+
+    [Fact]
+    public void SettingEntriesDoesNotResumeTracking()
+    {
+        var model = CreateModel("a");
+        model.TrackChanges = false;
+        model.Entries = new() {new("b")};
+        var events = RecordEvents(model);
+
+        model.Entries.Add(new("c"));
+
+        events.Should().BeEmpty();
+    }
+
     private struct TestStruct(string name) : INamed
     {
         public string Name { get; set; } = name;

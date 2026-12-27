@@ -16,6 +16,7 @@ namespace NanoByte.Common.Controls
             if (disposing)
             {
                 components?.Dispose();
+                _model.TrackChanges = false;
                 _boldFont?.Dispose();
                 DisposeContextMenus(deferred: false);
             }

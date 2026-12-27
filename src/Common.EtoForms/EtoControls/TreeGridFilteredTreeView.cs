@@ -112,6 +112,10 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
         _treeView.MouseDown += OnMouseDown;
         _treeView.PreLoad += OnPreLoad;
 
+        // Do not let the collection keep the control alive after its window was closed
+        _treeView.Load += (_, _) => _model.TrackChanges = true;
+        _treeView.UnLoad += (_, _) => _model.TrackChanges = false;
+
         _model.Changed += UpdateList;
         _model.SelectedEntryChanged += OnSelectedEntryChanged;
         _model.CheckedEntriesChanged += OnCheckedEntriesChanged;
@@ -264,7 +268,7 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
         // Defer, since the grid may not have processed the new data yet
         Application.Instance.AsyncInvoke(() =>
         {
-            if (_treeView.DataStore != root) return; // Superseded by a later update
+            if (!_treeView.Loaded || _treeView.DataStore != root) return; // Superseded by a later update
 
             int rowCount = 0, topRow = -1;
             CountRows(root, target, ref rowCount, ref topRow);
@@ -310,7 +314,7 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
         // Defer, since the grid may still be in the middle of changing the current cell, which does not allow reentrant calls (e.g., ReloadItem() reselecting rows)
         Application.Instance.AsyncInvoke(() =>
         {
-            if (node.Children.Count != 0) _treeView.ReloadItem(node);
+            if (_treeView.Loaded && node.Children.Count != 0) _treeView.ReloadItem(node);
             OnCheckedEntriesChanged();
         });
     }
@@ -362,7 +366,11 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
 
     #region Disposal
     /// <inheritdoc/>
-    public void Dispose() => _boldFont?.Dispose();
+    public void Dispose()
+    {
+        _model.TrackChanges = false;
+        _boldFont?.Dispose();
+    }
     #endregion
 
     #region Node
