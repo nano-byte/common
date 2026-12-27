@@ -46,6 +46,11 @@ public sealed class WindowsRestartManager : MarshalByRefObject, IDisposable
     private readonly uint _sessionHandle;
 
     /// <summary>
+    /// Indicates whether <see cref="_sessionHandle"/> is valid. Note: 0 is a valid handle.
+    /// </summary>
+    private bool _sessionActive;
+
+    /// <summary>
     /// Starts a new Restart Manager session.
     /// </summary>
     /// <exception cref="Win32Exception">The Restart Manager API returned an error.</exception>
@@ -58,6 +63,7 @@ public sealed class WindowsRestartManager : MarshalByRefObject, IDisposable
         Span<char> sessionKey = stackalloc char[(int)PInvoke.CCH_RM_SESSION_KEY + 1];
         var ret = PInvoke.RmStartSession(out _sessionHandle, sessionKey);
         if (ret != WIN32_ERROR.NO_ERROR) throw BuildException((int)ret);
+        _sessionActive = true;
     }
 
     /// <summary>
@@ -77,7 +83,8 @@ public sealed class WindowsRestartManager : MarshalByRefObject, IDisposable
 
     private void DisposeNative()
     {
-        if (_sessionHandle == default) return; // Might be unset due to exception thrown in constructor
+        if (!_sessionActive) return; // Might be unset due to exception thrown in constructor
+        _sessionActive = false; // Handles are reused, so ending the session again could affect another instance
 
         var ret = PInvoke.RmEndSession(_sessionHandle);
         if (ret != WIN32_ERROR.NO_ERROR) Log.Debug("Failed to end Windows Restart Manager session", BuildException((int)ret));
