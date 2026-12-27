@@ -152,8 +152,9 @@ public static class EnumerableExtensions
         => enumeration.Where(x => !predicate(x));
 
     /// <summary>
-    /// Filters a sequence of elements to remove any that are equal to <paramref name="element"/>.
+    /// Returns the distinct elements of a sequence that are not equal to <paramref name="element"/>.
     /// </summary>
+    /// <remarks>Like <see cref="Enumerable.Except{TSource}(IEnumerable{TSource},IEnumerable{TSource})"/> this also removes duplicates of the remaining elements.</remarks>
     [LinqTunnel]
     public static IEnumerable<T> Except<T>(this IEnumerable<T> enumeration, T element)
         => enumeration.Except([element]);
