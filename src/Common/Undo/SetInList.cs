@@ -14,6 +14,7 @@ public sealed class SetInList<T>(IList<T> list, T oldElement, T newElement) : Si
     where T : notnull
 {
     private int _index = -1;
+    private T _replacedElement = default!;
 
     /// <inheritdoc/>
     public object Value => newElement;
@@ -24,13 +25,15 @@ public sealed class SetInList<T>(IList<T> list, T oldElement, T newElement) : Si
     protected override void OnExecute()
     {
         if (_index < 0) _index = list.IndexOfByReference(oldElement);
+        if (_index < 0) _index = list.IndexOf(oldElement); // Fall back to an element that is equal by value
+        _replacedElement = list[_index];
         list[_index] = newElement;
     }
 
     /// <summary>
     /// Restores the old entry in the list.
     /// </summary>
-    protected override void OnUndo() => list[_index] = oldElement;
+    protected override void OnUndo() => list[_index] = _replacedElement;
 }
 
 /// <summary>

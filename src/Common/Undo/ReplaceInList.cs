@@ -15,6 +15,7 @@ public class ReplaceInList<T>(IList<T> list, T oldElement, T newElement) : Simpl
     where T : notnull
 {
     private int _index = -1;
+    private T _replacedElement = default!;
 
     /// <inheritdoc/>
     public object Value => newElement;
@@ -22,10 +23,12 @@ public class ReplaceInList<T>(IList<T> list, T oldElement, T newElement) : Simpl
     protected override void OnExecute()
     {
         if (_index < 0) _index = list.IndexOfByReference(oldElement);
+        if (_index < 0) _index = list.IndexOf(oldElement); // Fall back to an element that is equal by value
+        _replacedElement = list[_index];
         list[_index] = newElement;
     }
 
-    protected override void OnUndo() => list[_index] = oldElement;
+    protected override void OnUndo() => list[_index] = _replacedElement;
 }
 
 /// <summary>

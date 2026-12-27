@@ -64,4 +64,30 @@ public class ReplaceInListTest
         list.Should().Equal("x", "x");
         list[1].Should().BeSameAs(second);
     }
+
+    /// <summary>
+    /// Makes sure <see cref="ReplaceInList{T}"/> falls back to matching by value and restores the original instance when undoing.
+    /// </summary>
+    [Fact]
+    public void TestMatchedByValue()
+    {
+        var other = new LocalizableString {Value = "y"};
+        var existing = new LocalizableString {Value = "x"};
+        var replacement = new LocalizableString {Value = "z"};
+        var list = new List<LocalizableString> {other, existing};
+        var command = new ReplaceInList<LocalizableString>(list, new LocalizableString {Value = "x"}, replacement);
+
+        for (int i = 0; i < 2; i++) // Undo and redo
+        {
+            command.Execute();
+            list.Should().HaveCount(2);
+            list[0].Should().BeSameAs(other);
+            list[1].Should().BeSameAs(replacement);
+
+            command.Undo();
+            list.Should().HaveCount(2);
+            list[0].Should().BeSameAs(other);
+            list[1].Should().BeSameAs(existing);
+        }
+    }
 }
