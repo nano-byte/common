@@ -253,4 +253,12 @@ public class WindowsUtilsTest
         using var tempFile = new TemporaryFile("unit-tests");
         WindowsUtils.IsSymlink(tempFile).Should().BeFalse();
     }
+
+    [Fact]
+    public void TestIsLinkWithoutReparsePointSupport()
+    {
+        // Like some file systems, the NUL device does not support querying reparse points
+        WindowsUtils.IsSymlink(@"\\.\NUL").Should().BeFalse();
+        WindowsUtils.IsJunction(@"\\.\NUL").Should().BeFalse();
+    }
 }

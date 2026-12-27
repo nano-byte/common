@@ -583,8 +583,12 @@ public static class WindowsUtils
         if (PInvoke.DeviceIoControl(handle, PInvoke.FSCTL_GET_REPARSE_POINT, default, buffer, out _, null)) return buffer;
 
         int error = Marshal.GetLastWin32Error();
-        if (error == (int)WIN32_ERROR.ERROR_NOT_A_REPARSE_POINT) return null;
-        throw BuildException(error);
+        return error switch
+        {
+            (int)WIN32_ERROR.ERROR_NOT_A_REPARSE_POINT => null,
+            (int)WIN32_ERROR.ERROR_INVALID_FUNCTION or (int)WIN32_ERROR.ERROR_NOT_SUPPORTED => null, // File system does not support reparse points
+            _ => throw BuildException(error)
+        };
     }
 
     // Offsets and lengths in REPARSE_DATA_BUFFER are in bytes relative to PathBuffer
