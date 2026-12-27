@@ -28,7 +28,7 @@ public static class ProcessLauncherExtensions
         /// <summary>
         /// Runs the sub process, captures its stdout and stderr output and waits for it to exit.
         /// </summary>
-        /// <param name="stdinData">Data to the process' stdin right after startup.</param>
+        /// <param name="stdinData">Data to write to the process' stdin right after startup. Stdin is closed afterwards.</param>
         /// <param name="arguments">Command-line arguments to launch the process with.</param>
         /// <returns>The process' complete stdout output.</returns>
         /// <exception cref="IOException">There was a problem launching the executable.</exception>
@@ -40,6 +40,7 @@ public static class ProcessLauncherExtensions
             {
                 writer.BaseStream.Write(stdinData.Array!, stdinData.Offset, stdinData.Count);
                 writer.BaseStream.Flush();
+                writer.Close(); // Let the process see the end of stdin
             }, arguments);
     }
 }

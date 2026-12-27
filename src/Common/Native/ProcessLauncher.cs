@@ -56,7 +56,7 @@ public class ProcessLauncher(string fileName, string? arguments = null) : IProce
             while (stderr.ReadLine() is {} line)
             {
                 lastError = line;
-                OnStderr(line, stdin);
+                OnStderr(line, IsClosed(stdin) ? StreamWriter.Null : stdin);
             }
         }
 
@@ -70,6 +70,26 @@ public class ProcessLauncher(string fileName, string? arguments = null) : IProce
         HandleExitCode(process, lastError);
 
         return stdout.ToString();
+    }
+
+    /// <summary>
+    /// Determines whether a writer has been closed.
+    /// </summary>
+    private static bool IsClosed(StreamWriter writer)
+    {
+        try
+        {
+            writer.Flush();
+            return false;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
+        catch (IOException)
+        {
+            return false; // Process no longer reads stdin
+        }
     }
 
     /// <inheritdoc/>
@@ -110,7 +130,7 @@ public class ProcessLauncher(string fileName, string? arguments = null) : IProce
     /// Hook for handling stderr messages from the process.
     /// </summary>
     /// <param name="line">The line written to stderr.</param>
-    /// <param name="stdin">The stream writer providing access to stdin.</param>
+    /// <param name="stdin">The stream writer providing access to stdin. Discards anything written to it if stdin was already closed.</param>
     protected virtual void OnStderr(string line, StreamWriter stdin)
         => Log.Warn($"{FileName}: {line}");
 }
