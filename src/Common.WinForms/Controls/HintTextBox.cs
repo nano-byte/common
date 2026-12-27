@@ -11,12 +11,12 @@ public class HintTextBox : TextBox
 {
     #region Events
     /// <inheritdoc/>
-    protected override void OnEnter(EventArgs e)
+    protected override void OnGotFocus(EventArgs e)
     {
-        // Remove the hint when entering the TextBox
+        // Remove the hint when the TextBox gets the focus
         HideHintText();
 
-        OnGotFocus(e);
+        base.OnGotFocus(e);
     }
 
     /// <inheritdoc/>
