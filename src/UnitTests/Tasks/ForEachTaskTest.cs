@@ -72,4 +72,26 @@ public class ForEachTaskTest
         applyCalledFor.Should().Equal(1, 2);
         rollbackCalledFor.Should().Equal(2, 1);
     }
+
+    [Fact]
+    public void TestRollbackCancellationDuringLastElement()
+    {
+        using var cts = new CancellationTokenSource();
+
+        var applyCalledFor = new List<int>();
+        var rollbackCalledFor = new List<int>();
+        var task = ForEachTask.Create("Test task", [1, 2, 3],
+            action: value =>
+            {
+                applyCalledFor.Add(value);
+                if (value == 3) cts.Cancel();
+            },
+            rollback: rollbackCalledFor.Add);
+        task.Invoking(x => x.Run(cts.Token))
+            .Should().Throw<OperationCanceledException>();
+
+        applyCalledFor.Should().Equal(1, 2, 3);
+        rollbackCalledFor.Should().Equal(3, 2, 1);
+        task.State.Should().Be(TaskState.Canceled);
+    }
 }

@@ -22,7 +22,7 @@ public sealed class ForEachTask<T> : TaskBase
     /// Creates a new task that executes an action once for each element of a collection.
     /// </summary>
     /// <param name="name">A name describing the task in human-readable form.</param>
-    /// <param name="target">A list of objects to execute the action for. Cancellation is possible between any two elements.</param>
+    /// <param name="target">A list of objects to execute the action for. Cancellation is possible before each element and after the last one.</param>
     /// <param name="action">The action to be executed once per element in <paramref name="target"/>.</param>
     /// <param name="rollback">
     /// An optional action to try to undo changes made by <paramref name="action"/> in case one of the invocations failed or the task was cancelled.
@@ -54,6 +54,9 @@ public sealed class ForEachTask<T> : TaskBase
                 _action(element);
                 UnitsProcessed++;
             }
+
+            // Last chance to cancel, while the changes can still be rolled back
+            CancellationToken.ThrowIfCancellationRequested();
         }
         catch when (_rollback != null)
         {
@@ -87,7 +90,7 @@ public static class ForEachTask
     /// Creates a new task that executes an action once for each element of a collection.
     /// </summary>
     /// <param name="name">A name describing the task in human-readable form.</param>
-    /// <param name="target">A list of objects to execute the action for. Cancellation is possible between any two elements.</param>
+    /// <param name="target">A list of objects to execute the action for. Cancellation is possible before each element and after the last one.</param>
     /// <param name="action">The action to be executed once per element in <paramref name="target"/>.</param>
     /// <param name="rollback">
     /// An optional action to try to undo changes made by <paramref name="action"/> in case one of the invocations failed or the task was cancelled.
