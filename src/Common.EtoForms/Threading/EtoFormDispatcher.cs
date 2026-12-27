@@ -15,6 +15,8 @@ public sealed class EtoFormDispatcher<T> : IDisposable
     where T : Form
 {
     private readonly Lazy<T> _form;
+
+    /// <summary>Indicates that <see cref="Close"/> was called or <see cref="_form"/> was closed some other way.</summary>
     private volatile bool _closed;
 
     /// <summary>
@@ -27,12 +29,27 @@ public sealed class EtoFormDispatcher<T> : IDisposable
         if (init == null) throw new ArgumentNullException(nameof(init));
         #endregion
 
-        _form = new(() => Application.Instance.InvokeRethrow(() =>
+        _form = new(() =>
         {
             var form = init();
             form.Closed += delegate { _closed = true; };
             return form;
-        }));
+        });
+    }
+
+    /// <summary>
+    /// Returns the form, creating it if necessary. Must be called on the UI thread.
+    /// </summary>
+    /// <returns>The form; <c>null</c> if it was closed.</returns>
+    private T? TryGetForm()
+    {
+        if (_closed) return null;
+
+        var form = _form.Value;
+        if (!_closed) return form;
+
+        form.Close(); // Close() was called while the form was being created
+        return null;
     }
 
     /// <summary>
@@ -50,7 +67,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            Application.Instance.InvokeRethrow(() => action(_form.Value));
+            Application.Instance.InvokeRethrow(() => action(TryGetForm() ?? throw new OperationCanceledException()));
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
@@ -78,7 +95,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            return Application.Instance.InvokeRethrow(() => action(_form.Value));
+            return Application.Instance.InvokeRethrow(() => action(TryGetForm() ?? throw new OperationCanceledException()));
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
@@ -92,6 +109,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
     /// <summary>
     /// Executes an action on the UI thread without waiting for it to complete.
     /// </summary>
+    /// <remarks>The action is skipped if the <see cref="Form"/> is closed before the UI thread gets to it.</remarks>
     /// <param name="action">The action to execute; gets passed the <typeparamref name="T"/> instance.</param>
     /// <exception cref="OperationCanceledException">The form was closed.</exception>
     public void Send(Action<T> action)
@@ -104,7 +122,10 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            Application.Instance.AsyncInvoke(() => action(_form.Value));
+            Application.Instance.AsyncInvoke(() =>
+            {
+                if (TryGetForm() is {} form) action(form);
+            });
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
@@ -130,7 +151,10 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            Application.Instance.AsyncInvoke(() => action(_form.Value));
+            Application.Instance.AsyncInvoke(() =>
+            {
+                if (TryGetForm() is {} form) action(form);
+            });
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
@@ -141,12 +165,19 @@ public sealed class EtoFormDispatcher<T> : IDisposable
     }
 
     /// <summary>
-    /// Closes the <see cref="Form"/>.
+    /// Closes the <see cref="Form"/>, if it was created. Permanently prevents it from being created otherwise.
     /// </summary>
-    /// <remarks>Does nothing if the <see cref="Form"/> was not yet created or is already closed.</remarks>
+    /// <remarks>
+    /// Actions that the UI thread has not started executing yet are skipped. Any further calls to <see cref="Post(Action{T})"/> and <see cref="Send"/> throw <see cref="OperationCanceledException"/>.
+    /// Does nothing if the <see cref="Form"/> is already closed.
+    /// </remarks>
     public void Close()
     {
-        if (!_form.IsValueCreated || _closed) return;
+        if (_closed) return;
+        _closed = true;
+
+        Interlocked.MemoryBarrier(); // Make sure TryGetForm() sees _closed if we do not see the form yet
+        if (!_form.IsValueCreated) return; // If the form is currently being created, TryGetForm() closes it
 
         try
         {
