@@ -309,4 +309,14 @@ public class FileUtilsTest
         using var tempDir = new TemporaryDirectory("unit-tests");
         Assert.Throws<FileNotFoundException>(() => FileUtils.ReadExtendedMetadata(Path.Combine(tempDir, "invalid"), "test-stream"));
     }
+
+    [Fact]
+    public void TestAreHardlinkedDifferentDevices()
+    {
+        Assert.SkipUnless(UnixUtils.IsLinux, "Uses the root directories of Linux pseudo file systems, which have fixed inodes");
+        Assert.SkipUnless(FileUtils.GetFileID("/proc") == FileUtils.GetFileID("/sys"), "Needs equal inodes on different devices");
+
+        FileUtils.AreHardlinked("/proc", "/sys").Should().BeFalse(because: "inodes are only unique per device");
+        FileUtils.AreHardlinked("/proc", "/proc").Should().BeTrue();
+    }
 }

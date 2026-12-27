@@ -772,11 +772,23 @@ public static class WindowsUtils
     /// Returns the file ID of a file.
     /// </summary>
     /// <param name="path">The path of the file.</param>
+    /// <remarks>File IDs are only unique within a single volume.</remarks>
     /// <exception cref="IOException">There was an IO problem checking the file.</exception>
     /// <exception cref="UnauthorizedAccessException">You have insufficient rights to check the files.</exception>
     /// <exception cref="Win32Exception">Checking the file failed.</exception>
     /// <exception cref="PlatformNotSupportedException">This method is called on a platform other than Windows NT.</exception>
     public static long GetFileID([Localizable(false)] string path)
+        => GetVolumeAndFileID(path).FileID;
+
+    /// <summary>
+    /// Returns the serial number of the volume a file is stored on and its file ID. Together these uniquely identify the file.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <exception cref="IOException">There was an IO problem checking the file.</exception>
+    /// <exception cref="UnauthorizedAccessException">You have insufficient rights to check the files.</exception>
+    /// <exception cref="Win32Exception">Checking the file failed.</exception>
+    /// <exception cref="PlatformNotSupportedException">This method is called on a platform other than Windows NT.</exception>
+    internal static (uint Volume, long FileID) GetVolumeAndFileID([Localizable(false)] string path)
     {
         using var handle = PInvoke.CreateFile(
             path ?? throw new ArgumentNullException(nameof(path)),
@@ -791,7 +803,7 @@ public static class WindowsUtils
 
         unchecked
         {
-            return fileInfo.nFileIndexLow + ((long)fileInfo.nFileIndexHigh << 32);
+            return (fileInfo.dwVolumeSerialNumber, fileInfo.nFileIndexLow + ((long)fileInfo.nFileIndexHigh << 32));
         }
     }
 

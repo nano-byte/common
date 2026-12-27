@@ -58,37 +58,37 @@ public abstract class ReadDirectoryBase([Localizable(false)] string path) : Task
             HandleDirectory(directory);
         }
 
-        var fileIDs = new Dictionary<long, FileInfo>();
+        var knownFiles = new Dictionary<(ulong Device, long FileID), FileInfo>();
         foreach (var file in files)
         {
             CancellationToken.ThrowIfCancellationRequested();
-            HandleFile(file, TryFindHardlink(file, fileIDs));
+            HandleFile(file, TryFindHardlink(file, knownFiles));
             UnitsProcessed += file.Length;
         }
 
         State = TaskState.Complete;
     }
 
-    private static FileInfo? TryFindHardlink(FileInfo file, IDictionary<long, FileInfo> fileIDs)
+    private static FileInfo? TryFindHardlink(FileInfo file, IDictionary<(ulong Device, long FileID), FileInfo> knownFiles)
     {
         // Getting the file ID of a symlink would follow it and return the ID of its target (or fail if it points to a directory)
         if (file.Attributes.HasFlag(FileAttributes.ReparsePoint)) return null;
 
-        long fileID;
+        (ulong Device, long FileID) identity;
         try
         {
-            fileID = file.GetFileID();
+            identity = FileUtils.GetFileIdentity(file.FullName);
         }
         catch (IOException)
         {
             return null;
         }
 
-        if (fileIDs.TryGetValue(fileID, out var existingFile))
+        if (knownFiles.TryGetValue(identity, out var existingFile))
             return existingFile;
         else
         {
-            fileIDs.Add(fileID, file);
+            knownFiles.Add(identity, file);
             return null;
         }
     }

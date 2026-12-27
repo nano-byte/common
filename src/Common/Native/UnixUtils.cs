@@ -211,12 +211,30 @@ public static class UnixUtils
     /// Returns the Inode ID of a file.
     /// </summary>
     /// <param name="path">The path of the file.</param>
+    /// <remarks>Inode IDs are only unique within a single device (i.e., mounted file system).</remarks>
     /// <exception cref="IOException">The underlying Unix subsystem failed to process the request.</exception>
     /// <exception cref="UnauthorizedAccessException">The underlying Unix subsystem denied the request because of insufficient rights.</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static long GetInode([Localizable(false)] string path)
 #if NET
             => (long)LibC.LStat(path ?? throw new ArgumentNullException(nameof(path))).Inode;
+#else
+        => throw new PlatformNotSupportedException();
+#endif
+
+    /// <summary>
+    /// Returns the ID of the device a file is stored on and its Inode ID. Together these uniquely identify the file.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <exception cref="IOException">The underlying Unix subsystem failed to process the request.</exception>
+    /// <exception cref="UnauthorizedAccessException">The underlying Unix subsystem denied the request because of insufficient rights.</exception>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static (ulong Device, long Inode) GetDeviceAndInode([Localizable(false)] string path)
+#if NET
+    {
+        var stat = LibC.LStat(path);
+        return (stat.Device, (long)stat.Inode);
+    }
 #else
         => throw new PlatformNotSupportedException();
 #endif

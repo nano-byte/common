@@ -124,30 +124,30 @@ internal static unsafe partial class LibC
     private static partial int stat(string path, byte* buf);
 
     /// <summary>
-    /// Gets the inode number and mode of a file without following symbolic links.
+    /// Gets the device ID, inode number and mode of a file without following symbolic links.
     /// </summary>
     /// <exception cref="IOException">The file could not be accessed.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the file was denied.</exception>
-    public static (ulong Inode, uint Mode) LStat(string path)
+    public static (ulong Device, ulong Inode, uint Mode) LStat(string path)
         => Stat(path, followSymlinks: false);
 
     /// <summary>
-    /// Gets the inode number and mode of a file.
+    /// Gets the device ID, inode number and mode of a file.
     /// </summary>
     /// <exception cref="IOException">The file could not be accessed.</exception>
     /// <exception cref="UnauthorizedAccessException">Access to the file was denied.</exception>
-    public static (ulong Inode, uint Mode) Stat(string path, bool followSymlinks = true)
+    public static (ulong Device, ulong Inode, uint Mode) Stat(string path, bool followSymlinks = true)
     {
         // struct stat differs between operating systems and architectures, so only read the fields we need from a sufficiently large buffer
         var buffer = stackalloc byte[512];
 
         if (OperatingSystem.IsLinux())
         {
-            // struct statx has the same layout on all architectures
+            // struct statx has the same layout on all architectures: ..., uint32 stx_dev_major, uint32 stx_dev_minor at offset 136
             const int AT_FDCWD = -100, AT_SYMLINK_NOFOLLOW = 0x100;
             const uint STATX_TYPE = 0x1, STATX_MODE = 0x2, STATX_INO = 0x100;
             if (statx_linux(AT_FDCWD, path, followSymlinks ? 0 : AT_SYMLINK_NOFOLLOW, STATX_TYPE | STATX_MODE | STATX_INO, buffer) != 0) throw GetLastError(path);
-            return (Inode: *(ulong*)(buffer + 32), Mode: *(ushort*)(buffer + 28));
+            return (Device: *(ulong*)(buffer + 136), Inode: *(ulong*)(buffer + 32), Mode: *(ushort*)(buffer + 28));
         }
         else if (OperatingSystem.IsMacOS())
         {
@@ -156,13 +156,13 @@ internal static unsafe partial class LibC
                 ? (followSymlinks ? stat_macos_x64(path, buffer) : lstat_macos_x64(path, buffer))
                 : (followSymlinks ? stat(path, buffer) : lstat(path, buffer));
             if (result != 0) throw GetLastError(path);
-            return (Inode: *(ulong*)(buffer + 8), Mode: *(ushort*)(buffer + 4));
+            return (Device: *(uint*)buffer, Inode: *(ulong*)(buffer + 8), Mode: *(ushort*)(buffer + 4));
         }
         else if (OperatingSystem.IsFreeBSD())
         {
             // struct stat (FreeBSD 12+): uint64 st_dev, uint64 st_ino, uint64 st_nlink, uint16 st_mode
             if ((followSymlinks ? stat(path, buffer) : lstat(path, buffer)) != 0) throw GetLastError(path);
-            return (Inode: *(ulong*)(buffer + 8), Mode: *(ushort*)(buffer + 24));
+            return (Device: *(ulong*)buffer, Inode: *(ulong*)(buffer + 8), Mode: *(ushort*)(buffer + 24));
         }
         else throw new PlatformNotSupportedException();
     }

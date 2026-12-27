@@ -716,15 +716,25 @@ public static class FileUtils
     /// <exception cref="IOException">There was an IO problem checking the files.</exception>
     /// <exception cref="UnauthorizedAccessException">You have insufficient rights to check the files.</exception>
     public static bool AreHardlinked([Localizable(false)] string path1, [Localizable(false)] string path2)
-        => GetFileID(path1) == GetFileID(path2);
+        => GetFileIdentity(path1) == GetFileIdentity(path2);
 
     /// <summary>
     /// Returns the file ID (on Windows) or Inode (on Unix) of a file.
     /// </summary>
     /// <param name="path">The path of the file.</param>
+    /// <remarks>Files on different volumes or mounts may have the same ID. Use <see cref="AreHardlinked"/> to check whether two paths refer to the same file.</remarks>
     /// <exception cref="IOException">There was an IO problem checking the file.</exception>
     /// <exception cref="UnauthorizedAccessException">You have insufficient rights to check the files.</exception>
     public static long GetFileID([Localizable(false)] string path)
+        => GetFileIdentity(path).FileID;
+
+    /// <summary>
+    /// Returns the volume serial number and file ID (on Windows) or device ID and Inode (on Unix) of a file. Two paths with the same identity refer to the same file.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <exception cref="IOException">There was an IO problem checking the file.</exception>
+    /// <exception cref="UnauthorizedAccessException">You have insufficient rights to check the files.</exception>
+    internal static (ulong Device, long FileID) GetFileIdentity([Localizable(false)] string path)
     {
         #region Sanity checks
         if (string.IsNullOrEmpty(path)) throw new ArgumentNullException(nameof(path));
@@ -734,7 +744,7 @@ public static class FileUtils
         {
             try
             {
-                return UnixUtils.GetInode(path);
+                return UnixUtils.GetDeviceAndInode(path);
             }
             #region Error handling
             catch (InvalidOperationException ex)
@@ -752,7 +762,7 @@ public static class FileUtils
         {
             try
             {
-                return WindowsUtils.GetFileID(path);
+                return WindowsUtils.GetVolumeAndFileID(path);
             }
             #region Error handling
             catch (Win32Exception ex)
