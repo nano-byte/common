@@ -80,6 +80,13 @@ public sealed class AtomicWrite : IDisposable
     internal static IDisposable Lock(string path)
         => UnixUtils.IsUnix
             ? new Disposable(() => {})
-            : new MutexLock("atomic-file-" + path.GetStableHashCode());
+            : new MutexLock(GetMutexName(path));
+
+    /// <summary>
+    /// Gets the name of the mutex used to synchronize access to a file on Windows. Independent of how the path is spelled.
+    /// </summary>
+    /// <exception cref="IOException">The <paramref name="path"/> contains invalid characters.</exception>
+    internal static string GetMutexName(string path)
+        => "atomic-file-" + Paths.Absolute(path).ToUpperInvariant().GetStableHashCode();
 }
 

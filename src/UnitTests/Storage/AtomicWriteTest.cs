@@ -1,8 +1,11 @@
 ﻿// Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using NanoByte.Common.Native;
+
 namespace NanoByte.Common.Storage;
 
+[Collection("WorkingDir")] // Resolves relative paths
 public class AtomicWriteTest
 {
     [Fact]
@@ -82,5 +85,33 @@ public class AtomicWriteTest
             using (new AtomicRead(filePath))
             {}
         }
+    }
+
+    [Theory]
+    [InlineData("same"), InlineData("relative"), InlineData("upper-case"), InlineData("slashes")]
+    public void TestLockIgnoresPathSpelling(string spelling)
+    {
+        Assert.SkipUnless(WindowsUtils.IsWindows, "Locks are only used on Windows");
+
+        string name = "atomic-test-" + Path.GetRandomFileName();
+        string path = Path.GetFullPath(name);
+        string otherPath = spelling switch
+        {
+            "relative" => name,
+            "upper-case" => path.ToUpperInvariant(),
+            "slashes" => path.Replace('\\', '/'),
+            _ => path
+        };
+
+        var otherThread = new Thread(() =>
+        {
+            using (new AtomicRead(otherPath)) {}
+        });
+        using (new AtomicRead(path))
+        {
+            otherThread.Start();
+            otherThread.Join(millisecondsTimeout: 200).Should().BeFalse(because: "Both paths refer to the same file");
+        }
+        otherThread.Join(millisecondsTimeout: 10000).Should().BeTrue();
     }
 }
