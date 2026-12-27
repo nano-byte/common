@@ -30,19 +30,31 @@ public sealed class CancellationGuard : IDisposable
     /// Registers a callback for the <paramref name="cancellationToken"/> that blocks calls to <see cref="CancellationTokenSource.Cancel()"/> until <see cref="Dispose"/> has been called.
     /// </summary>
     /// <param name="cancellationToken">Used to signal cancellation requests.</param>
+    /// <remarks>Does not block if the <paramref name="cancellationToken"/> has already been cancelled. The guarded code should check for this itself.</remarks>
     public CancellationGuard(CancellationToken cancellationToken)
-    {
-        _registration = cancellationToken.Register(_tcs.Task.Wait);
-    }
+        : this(cancellationToken, Timeout.InfiniteTimeSpan)
+    {}
 
     /// <summary>
     /// Registers a callback for the <paramref name="cancellationToken"/> that blocks calls to <see cref="CancellationTokenSource.Cancel()"/> until <see cref="Dispose"/> has been called.
     /// </summary>
     /// <param name="cancellationToken">Used to signal cancellation requests.</param>
     /// <param name="timeout">A timespan after which the cancellation will be considered completed even if <see cref="Dispose"/> has not been called yet.</param>
+    /// <remarks>Does not block if the <paramref name="cancellationToken"/> has already been cancelled. The guarded code should check for this itself.</remarks>
     public CancellationGuard(CancellationToken cancellationToken, TimeSpan timeout)
     {
-        _registration = cancellationToken.Register(() => _tcs.Task.Wait(timeout));
+        int constructorThread = Environment.CurrentManagedThreadId;
+        bool constructing = true;
+
+        _registration = cancellationToken.Register(() =>
+        {
+            // Register() runs the callback synchronously if the token was already cancelled
+            if (constructing && Environment.CurrentManagedThreadId == constructorThread) return;
+
+            _tcs.Task.Wait(timeout);
+        });
+
+        constructing = false;
     }
 
     /// <summary>

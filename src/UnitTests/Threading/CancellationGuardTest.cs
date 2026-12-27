@@ -38,6 +38,44 @@ public class CancellationGuardTest
         cancelTask.IsCompleted.Should().BeTrue();
     }
 
+    [Theory, InlineData(false), InlineData(true)]
+    public void DoesNotBlockIfAlreadyCancelled(bool withTimeout)
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var thread = ThreadUtils.StartBackground(() =>
+        {
+            using var _ = withTimeout
+                ? new CancellationGuard(cts.Token, TimeSpan.FromSeconds(30))
+                : new CancellationGuard(cts.Token);
+        });
+        thread.Join(5000).Should().BeTrue(because: "Constructor should not wait for Dispose()");
+    }
+
+    [Fact]
+    public void DoesNotDeadlockIfCancelledDuringConstruction()
+    {
+        var thread = ThreadUtils.StartBackground(() =>
+        {
+            for (int i = 0; i < 2000; i++)
+            {
+                using var cts = new CancellationTokenSource();
+                using var barrier = new Barrier(2);
+                var cancelTask = Task.Run(() =>
+                {
+                    barrier.SignalAndWait();
+                    cts.Cancel();
+                });
+
+                barrier.SignalAndWait();
+                using (new CancellationGuard(cts.Token)) {}
+                cancelTask.Wait();
+            }
+        });
+        thread.Join(30000).Should().BeTrue(because: "Constructor should not wait for Dispose()");
+    }
+
     [Fact]
     public void DisposeWithoutCancelDoesNotThrow()
     {
