@@ -65,4 +65,42 @@ public class OSUtilsTest
         OSUtils.ExpandVariables("${KEY}-$${KEY}", variables).Should().Be("value-${KEY}");
         OSUtils.ExpandVariables("$${KEY}-${KEY}", variables).Should().Be("${KEY}-value");
     }
+
+    [Theory]
+    [InlineData("${LONG}$B", "a-rather-long-valueb")]
+    [InlineData("${S}$$B", "s$B")]
+    [InlineData("$${S}$B", "${S}b")]
+    [InlineData("$$B${S}$B", "$Bsb")]
+    [InlineData("$${UNSET:-$B}", "${UNSET:-$B}")]
+    [InlineData("$S${B}", "sb")]
+    public void TestExpandVariablesMixedStyles(string value, string expected)
+        => OSUtils.ExpandVariables(value, _mixedVariables).Should().Be(expected);
+
+    [Theory]
+    [InlineData("$DOLLAR", "x$B")]
+    [InlineData("${DOLLAR}", "x$B")]
+    [InlineData("${DOLLAR:-default}", "x$B")]
+    [InlineData("${DOLLAR-default}", "x$B")]
+    [InlineData("${TRAILING}B", "x$B")]
+    [InlineData("$NESTED ${NESTED}", "${B} ${B}")]
+    public void TestExpandVariablesDoesNotExpandValues(string value, string expected)
+        => OSUtils.ExpandVariables(value, _mixedVariables).Should().Be(expected);
+
+    [Theory]
+    [InlineData("${UNSET:-$B}", "b")]
+    [InlineData("${UNSET-$B}", "b")]
+    [InlineData("${UNSET:-$DOLLAR/$B}", "x$B/b")]
+    [InlineData("${S}${UNSET:-$$B}", "s$B")]
+    public void TestExpandVariablesInDefaultValues(string value, string expected)
+        => OSUtils.ExpandVariables(value, _mixedVariables).Should().Be(expected);
+
+    private static readonly Dictionary<string, string?> _mixedVariables = new()
+    {
+        {"LONG", "a-rather-long-value"},
+        {"S", "s"},
+        {"B", "b"},
+        {"DOLLAR", "x$B"},
+        {"TRAILING", "x$"},
+        {"NESTED", "${B}"}
+    };
 }

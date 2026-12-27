@@ -41,20 +41,13 @@ public static partial class OSUtils
             ? WindowsUtils.HasUac
             : ProcessUtils.Elevation.Find(gui) != null;
 
-    private const string
-        EnvVariableLongStylePattern = @"\${([^{}]+)}",
-        EnvVariableShortStylePattern = @"\$([^{}\$\s\\/-]+)";
+    private const string EnvVariablePattern = @"\$(\$?)(?:{([^{}]+)}|([^{}\$\s\\/-]+))";
 #if NET
-    [GeneratedRegex(EnvVariableLongStylePattern)]
-    private static partial Regex EnvVariableLongStyleRegex();
-    [GeneratedRegex(EnvVariableShortStylePattern)]
-    private static partial Regex EnvVariableShortStyleRegex();
+    [GeneratedRegex(EnvVariablePattern)]
+    private static partial Regex EnvVariableRegex();
 #else
-    private static readonly Regex
-        _envVariableLongStyleRegex = new(EnvVariableLongStylePattern),
-        _envVariableShortStyleRegex = new(EnvVariableShortStylePattern);
-    private static Regex EnvVariableLongStyleRegex() => _envVariableLongStyleRegex;
-    private static Regex EnvVariableShortStyleRegex() => _envVariableShortStyleRegex;
+    private static readonly Regex _envVariableRegex = new(EnvVariablePattern);
+    private static Regex EnvVariableRegex() => _envVariableRegex;
 #endif
 
     /// <summary>
@@ -62,51 +55,31 @@ public static partial class OSUtils
     /// </summary>
     /// <param name="value">The string containing variables to be expanded.</param>
     /// <param name="variables">The list of variables available for expansion.</param>
-    /// <remarks>Supports default values for unset variables (<c>${VAR-default}</c>) and for unset or empty variables (<c>${VAR:-default}</c>).</remarks>
+    /// <remarks>
+    /// <para>Supports default values for unset variables (<c>${VAR-default}</c>) and for unset or empty variables (<c>${VAR:-default}</c>). Default values may contain short-style variables (<c>$VAR</c>).</para>
+    /// <para>Use <c>$$</c> to escape variables. The values of variables are inserted as is, without expanding any variables they contain.</para>
+    /// </remarks>
     public static string ExpandVariables(string value, IDictionary<string, string?> variables)
     {
         if (value == null) throw new ArgumentNullException(nameof(value));
         if (variables == null) throw new ArgumentNullException(nameof(variables));
 
-        string intermediate = EnvVariableLongStyleRegex().Replace(value, x =>
+        return EnvVariableRegex().Replace(value, match =>
         {
-            if (x.Index >= 1 && value[x.Index - 1] == '$') // Treat $$ as escaping
-                return "{" + x.Groups[1].Value + "}";
+            if (match.Groups[1].Length != 0) return match.Value.Substring(1); // Treat $$ as escaping
 
-            var parts = x.Groups[1].Value.Split([":-"], StringSplitOptions.None);
-            if (variables.TryGetValue(parts[0], out string? ret) && !string.IsNullOrEmpty(ret))
-                return ret;
-            else if (parts.Length > 1)
-                return StringUtils.Join(":-", parts.Skip(1));
-            else
-            {
-                parts = x.Groups[1].Value.Split('-');
-                if (variables.TryGetValue(parts[0], out ret) && ret != null)
-                    return ret;
-                else if (parts.Length > 1)
-                    return StringUtils.Join("-", parts.Skip(1));
-                else
-                {
-                    Log.Info($"Variable '{parts[0]}' not set. Defaulting to empty string.");
-                    return "";
-                }
-            }
+            string expression = match.Groups[2].Value + match.Groups[3].Value;
+            if (expression.IndexOf(":-", StringComparison.Ordinal) is var colonDash and >= 0)
+                return Get(expression.Substring(0, colonDash)).EmptyAsNull() ?? ExpandVariables(expression.Substring(colonDash + 2), variables);
+            if (expression.IndexOf('-') is var dash and >= 0)
+                return Get(expression.Substring(0, dash)) ?? ExpandVariables(expression.Substring(dash + 1), variables);
+            if (Get(expression) is {} result) return result;
+
+            Log.Info($"Variable '{expression}' not set. Defaulting to empty string.");
+            return "";
         });
 
-        return EnvVariableShortStyleRegex().Replace(intermediate, x =>
-        {
-            if (x.Index >= 1 && value[x.Index - 1] == '$') // Treat $$ as escaping
-                return x.Groups[1].Value;
-
-            string key = x.Groups[1].Value;
-            if (variables.TryGetValue(key, out string? ret) && ret != null)
-                return ret;
-            else
-            {
-                Log.Info($"Variable '{key}' not set. Defaulting to empty string.");
-                return "";
-            }
-        });
+        string? Get(string name) => variables.TryGetValue(name, out string? result) ? result : null;
     }
 
     /// <summary>
@@ -114,7 +87,10 @@ public static partial class OSUtils
     /// </summary>
     /// <param name="value">The string containing variables to be expanded.</param>
     /// <param name="variables">The list of variables available for expansion.</param>
-    /// <remarks>Supports default values for unset variables (<c>${VAR-default}</c>) and for unset or empty variables (<c>${VAR:-default}</c>).</remarks>
+    /// <remarks>
+    /// <para>Supports default values for unset variables (<c>${VAR-default}</c>) and for unset or empty variables (<c>${VAR:-default}</c>). Default values may contain short-style variables (<c>$VAR</c>).</para>
+    /// <para>Use <c>$$</c> to escape variables. The values of variables are inserted as is, without expanding any variables they contain.</para>
+    /// </remarks>
     public static string ExpandVariables(string value, StringDictionary variables)
     {
         if (value == null) throw new ArgumentNullException(nameof(value));
