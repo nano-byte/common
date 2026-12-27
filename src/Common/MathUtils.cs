@@ -290,6 +290,7 @@ public static class MathUtils
     /// </summary>
     /// <param name="sigma">The standard deviation of the Gaussian distribution.</param>
     /// <param name="kernelSize">The size of the kernel. Should be an uneven number.</param>
+    /// <returns>The normalized kernel.</returns>
     [Pure]
     public static double[] GaussKernel(double sigma, int kernelSize)
     {
@@ -297,7 +298,8 @@ public static class MathUtils
         double sum = 0;
         for (int i = 0; i < kernel.Length; i++)
         {
-            double x = i - kernelSize / 2.0;
+            // ReSharper disable once PossibleLossOfFraction
+            double x = i - kernelSize / 2; // Integer division, so that the center always lies exactly on an element
             sum += kernel[i] = Exp(-x * x / (2 * sigma * sigma));
         }
 

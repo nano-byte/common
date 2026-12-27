@@ -67,6 +67,30 @@ public class MathUtilsTest
     }
 
     [Fact]
+    public void TestGaussKernel()
+    {
+        double[] kernel = MathUtils.GaussKernel(sigma: 1, kernelSize: 3);
+        kernel.Should().HaveCount(3);
+        kernel[0].Should().BeApproximately(0.27407, precision: 1e-5);
+        kernel[1].Should().BeApproximately(0.45186, precision: 1e-5);
+        kernel[2].Should().BeApproximately(0.27407, precision: 1e-5);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(11)]
+    public void TestGaussKernelCentered(int kernelSize)
+    {
+        double[] kernel = MathUtils.GaussKernel(sigma: 2, kernelSize);
+        kernel.Sum().Should().BeApproximately(1, precision: 1e-9);
+        kernel.Max().Should().Be(kernel[kernelSize / 2]);
+        for (int i = 0; i < kernelSize; i++)
+            kernel[i].Should().BeApproximately(kernel[kernelSize - 1 - i], precision: 1e-9);
+    }
+
+    [Fact]
     public void Ease_Sinusoidal_AtBounds()
     {
         MathUtils.EaseIn(0).Should().Be(0);
