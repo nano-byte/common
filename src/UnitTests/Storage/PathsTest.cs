@@ -313,4 +313,76 @@ public class PathsTest
             Path.Combine(Environment.CurrentDirectory, "d.nfo"),
             Path.Combine(Environment.CurrentDirectory, subdirPath, "1.txt"));
     }
+
+    [Theory]
+    [InlineData("%2E%2E")]
+    [InlineData("a%41")]
+    [InlineData("a%20b")]
+    [InlineData("a%2Fb")]
+    [InlineData("100%")]
+    [InlineData("a#b")]
+    [InlineData("a+b")]
+    [InlineData(" lead")]
+    [InlineData("e\u0301")]
+    [InlineData("\uE000")]
+    public void TestRelativeToPreservesNames(string name)
+        => AssertRelativeToPreservesName(name);
+
+    [Fact]
+    public void TestRelativeToPreservesNoncharacters()
+        => AssertRelativeToPreservesName("\uFFFE");
+
+    [Theory]
+    [InlineData("trail ")]
+    [InlineData("trail\t")]
+    [InlineData("trail\n")]
+    [InlineData("a:b")]
+    [InlineData(@"a\b")]
+    [InlineData("a?b")]
+    [InlineData("...")]
+    public void TestRelativeToPreservesNamesUnix(string name)
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, "Windows does not support these file names");
+        AssertRelativeToPreservesName(name);
+    }
+
+    private static void AssertRelativeToPreservesName(string name)
+    {
+        var baseDir = new DirectoryInfo(WindowsUtils.IsWindows ? @"C:\test" : "/test");
+        string path = Path.Combine(baseDir.FullName, name);
+        new FileInfo(path).RelativeTo(baseDir).Should().Be(name);
+        new DirectoryInfo(path).RelativeTo(baseDir).Should().Be(name);
+        new FileInfo(Path.Combine(path, "file")).RelativeTo(baseDir).Should().Be(Path.Combine(name, "file"));
+        new FileInfo(Path.Combine(path, "file")).RelativeTo(new DirectoryInfo(path)).Should().Be("file");
+    }
+
+    [Fact]
+    public void TestRelativeToSelfAndParents()
+    {
+        string root = WindowsUtils.IsWindows ? @"C:\" : "/";
+        var parent = new DirectoryInfo(root + "test");
+        var dir = new DirectoryInfo(Path.Combine(parent.FullName, "dir"));
+        var file = new FileInfo(Path.Combine(parent.FullName, "file"));
+
+        dir.RelativeTo(dir).Should().BeEmpty();
+        dir.RelativeTo(new DirectoryInfo(dir.FullName + Path.DirectorySeparatorChar)).Should().BeEmpty();
+        file.RelativeTo(file).Should().BeEmpty();
+        parent.RelativeTo(file).Should().Be(".", because: "files are resolved relative to their parent directory");
+        parent.RelativeTo(dir).Should().Be("..");
+        file.RelativeTo(dir).Should().Be(Path.Combine("..", "file"));
+        new DirectoryInfo(root).RelativeTo(dir).Should().Be(Path.Combine("..", ".."));
+        dir.RelativeTo(new DirectoryInfo(root)).Should().Be(Path.Combine("test", "dir"));
+        new DirectoryInfo(dir.FullName + "2").RelativeTo(dir).Should().Be(Path.Combine("..", "dir2"));
+    }
+
+    [Fact]
+    public void TestRelativeToWindows()
+    {
+        Assert.SkipUnless(WindowsUtils.IsWindows, "Drive letters and network shares only exist on Windows");
+
+        new FileInfo(@"C:\TEST\a").RelativeTo(new DirectoryInfo(@"c:\test")).Should().Be("a", because: "Windows paths are case-insensitive");
+        new FileInfo(@"D:\test\a").RelativeTo(new DirectoryInfo(@"C:\test")).Should().Be(@"D:\test\a", because: "there is no relative path between drives");
+        new FileInfo(@"\\server\share\dir\a").RelativeTo(new DirectoryInfo(@"\\server\share")).Should().Be(@"dir\a");
+        new FileInfo(@"\\server2\share\a").RelativeTo(new DirectoryInfo(@"\\server1\share")).Should().Be(@"\\server2\share\a", because: "there is no relative path between servers");
+    }
 }

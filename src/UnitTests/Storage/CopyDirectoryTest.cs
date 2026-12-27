@@ -153,6 +153,27 @@ public class CopyDirectoryTest
             .Should().Equal(File.ReadAllBytes(Path.Combine(destination, "subdir", "file")));
     }
 
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> does not interpret percent-encoding in names.
+    /// </summary>
+    [Fact]
+    public void PercentEncodedNames()
+    {
+        using var source = new TemporaryDirectory("unit-tests");
+        Directory.CreateDirectory(Path.Combine(source, "%2E%2E"));
+        File.WriteAllText(Path.Combine(source, "%2E%2E", "file"), "A");
+        File.WriteAllText(Path.Combine(source, "a%41"), "B");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string destination = Path.Combine(tempDir, "destination");
+        new CopyDirectory(source, destination).Run(TestContext.Current.CancellationToken);
+
+        Directory.GetFileSystemEntries(tempDir).Should().Equal([destination], because: "should not write outside of the destination");
+        FileUtils.GetFilesRecursive(destination).Should().BeEquivalentTo(
+            Path.Combine(destination, "%2E%2E", "file"),
+            Path.Combine(destination, "a%41"));
+    }
+
     [MustDisposeResource]
     internal static TemporaryDirectory CreateTestDir()
     {

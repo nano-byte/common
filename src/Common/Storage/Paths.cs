@@ -208,6 +208,13 @@ public static class Paths
     /// <summary>
     /// Returns a relative path pointing to <paramref name="target"/> from <paramref name="baseRef"/>.
     /// </summary>
+    /// <param name="target">The file or directory to point to.</param>
+    /// <param name="baseRef">The directory the returned path is relative to. If this is a file, its parent directory is used instead.</param>
+    /// <returns>
+    /// The relative path; an empty string if <paramref name="target"/> and <paramref name="baseRef"/> are the same;
+    /// the absolute path of <paramref name="target"/> if there is no relative path (e.g., because it is on a different drive).
+    /// </returns>
+    /// <remarks>Case-insensitive on Windows. Does not resolve symlinks.</remarks>
     [Pure]
     public static string RelativeTo(this FileSystemInfo target, FileSystemInfo baseRef)
     {
@@ -216,16 +223,34 @@ public static class Paths
         if (baseRef == null) throw new ArgumentNullException(nameof(baseRef));
         #endregion
 
-        string basePath = baseRef.FullName;
-        if (baseRef is DirectoryInfo && !basePath.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            basePath += Path.DirectorySeparatorChar;
+        static string GetPath(FileSystemInfo element)
+        {
+            string path = element.FullName;
+            return element is DirectoryInfo && path[^1] != Path.DirectorySeparatorChar
+                ? path + Path.DirectorySeparatorChar
+                : path;
+        }
 
-        string targetPath = target.FullName;
-        if (target is DirectoryInfo && !targetPath.EndsWith(Path.DirectorySeparatorChar.ToString()))
-            targetPath += Path.DirectorySeparatorChar;
+        string basePath = GetPath(baseRef);
+        string targetPath = GetPath(target);
 
-        var relativeUri = new Uri(basePath).MakeRelativeUri(new Uri(targetPath));
-        return ToNative(Uri.UnescapeDataString(relativeUri.ToString()).TrimEnd('/'));
+        string? targetRoot = Path.GetPathRoot(targetPath);
+        if (WindowsUtils.IsWindows && !StringUtils.EqualsIgnoreCase(Path.GetPathRoot(basePath), targetRoot))
+            return targetPath.Length == targetRoot?.Length ? targetPath : targetPath.TrimEnd(Path.DirectorySeparatorChar);
+
+        static bool AreCharsEqual(char a, char b)
+            => a == b || (WindowsUtils.IsWindows && char.ToLowerInvariant(a) == char.ToLowerInvariant(b));
+
+        int equalLength = 0, commonDirLength = 0;
+        while (equalLength < basePath.Length && equalLength < targetPath.Length && AreCharsEqual(basePath[equalLength], targetPath[equalLength]))
+        {
+            if (basePath[equalLength++] == Path.DirectorySeparatorChar) commonDirLength = equalLength;
+        }
+        if (equalLength == basePath.Length && equalLength == targetPath.Length) return "";
+
+        int levelsUp = basePath.Skip(equalLength).Count(x => x == Path.DirectorySeparatorChar);
+        string relativePath = string.Concat(Enumerable.Repeat(".." + Path.DirectorySeparatorChar, levelsUp)) + targetPath[commonDirLength..];
+        return relativePath.Length == 0 ? "." : relativePath.TrimEnd(Path.DirectorySeparatorChar);
     }
 
     /// <summary>
