@@ -22,6 +22,9 @@ public class Wizard : Dialog<bool>
     /// <summary>Pages visited so far, for going back.</summary>
     private readonly Stack<WizardPage> _history = new();
 
+    /// <summary>The page currently being initialized and therefore not displayed yet; <c>null</c> if there is none.</summary>
+    private WizardPage? _initializingPage;
+
     /// <summary>
     /// The pages of the wizard. Unless overridden by <see cref="WizardPage.NextPage"/>, Next goes to the next page in this list.
     /// </summary>
@@ -100,6 +103,7 @@ public class Wizard : Dialog<bool>
             // Start from scratch if the wizard is shown again
             if (CurrentPage != null) CurrentPage.Changed -= OnPageChanged;
             CurrentPage = null;
+            _initializingPage = null;
             _history.Clear();
         };
     }
@@ -109,6 +113,7 @@ public class Wizard : Dialog<bool>
     /// </summary>
     /// <param name="page">The page to go to; <c>null</c> for the page determined by <see cref="WizardPage.NextPage"/> or the order of <see cref="Pages"/>.</param>
     /// <param name="skipCommit"><c>true</c> to skip raising <see cref="WizardPage.Commit"/> for the current page.</param>
+    /// <remarks>Can be called from <see cref="WizardPage.Initialize"/> to skip a page. <see cref="PreviousPage"/> then does not go back to the skipped page.</remarks>
     public void NextPage(WizardPage? page = null, bool skipCommit = false)
     {
         if (CurrentPage is not {} current)
@@ -127,7 +132,7 @@ public class Wizard : Dialog<bool>
             return;
         }
 
-        _history.Push(current);
+        if (current != _initializingPage) _history.Push(current);
         ShowPage(page);
     }
 
@@ -151,7 +156,11 @@ public class Wizard : Dialog<bool>
         CurrentPage = page;
         page.Changed += OnPageChanged;
 
+        _initializingPage = page;
         page.OnInitialize();
+        if (_initializingPage != page) return; // The event handler went to a different page or closed the wizard
+        _initializingPage = null;
+
         _labelTitle.Text = page.Title;
 
         _contentStack.Items.Clear();
