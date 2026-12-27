@@ -45,12 +45,16 @@ public sealed class FilteredTreeView<T> : Panel where T : INamed
     /// <summary>
     /// The <see cref="INamed"/> object currently selected in the tree; <c>null</c> for no selection.
     /// </summary>
+    /// <remarks>Cleared when the object is removed from <see cref="Nodes"/>.</remarks>
     public T? SelectedEntry { get => _implementation.SelectedEntry; set => _implementation.SelectedEntry = value; }
 
     /// <summary>
     /// Returns a list of all <see cref="INamed"/> objects currently marked with a check box.
     /// </summary>
-    /// <remarks>Does NOT create a defensive copy. Take care to only add valid elements when modifying. Call <see cref="UpdateList"/> after changing.</remarks>
+    /// <remarks>
+    /// Does NOT create a defensive copy. Take care to only add valid elements when modifying. Call <see cref="UpdateList"/> after changing.
+    /// Objects removed from <see cref="Nodes"/> are also removed here. Do not hold on to this collection, since changing <see cref="Nodes"/> replaces it.
+    /// </remarks>
     /// <see cref="CheckBoxes"/>
     public ICollection<T> CheckedEntries => _implementation.CheckedEntries;
 

@@ -208,4 +208,178 @@ public class FilteredTreeModelTest
         oldEntries.Add(new("c"));
         count.Should().Be(1, "changes to the previous collection are no longer tracked");
     }
+
+    /// <summary>
+    /// Records the events raised by <paramref name="model"/> from now on.
+    /// </summary>
+    private static List<string> RecordEvents<T>(FilteredTreeModel<T> model) where T : INamed
+    {
+        var events = new List<string>();
+        model.Changed += () => events.Add("tree");
+        model.SelectedEntryChanged += () => events.Add("selected");
+        model.CheckedEntriesChanged += () => events.Add("checked");
+        return events;
+    }
+
+    [Fact]
+    public void RemovingEntriesClearsSelectionAndCheckState()
+    {
+        var model = CreateModel("a", "b", "c");
+        model.SelectedEntry = model.Entries!["a"];
+        model.CheckedEntries.Add(model.Entries["b"]);
+        model.CheckedEntries.Add(model.Entries["c"]);
+        var events = RecordEvents(model);
+
+        model.Entries.Remove("a");
+        model.SelectedEntry.Should().BeNull();
+        events.Should().Equal("tree", "selected");
+
+        events.Clear();
+        model.Entries.Remove("b");
+        model.CheckedEntries.Select(x => x.Name).Should().Equal("c");
+        events.Should().Equal("tree", "checked");
+
+        events.Clear();
+        model.Entries.Clear();
+        model.CheckedEntries.Should().BeEmpty();
+        events.Should().Equal("tree", "checked");
+    }
+
+    [Fact]
+    public void ChangingOtherEntriesKeepsSelectionAndCheckState()
+    {
+        var model = CreateModel("a", "b", "c");
+        model.SelectedEntry = model.Entries!["a"];
+        model.CheckedEntries.Add(model.Entries["b"]);
+        var events = RecordEvents(model);
+
+        model.Entries.Remove("c");
+        model.Entries.Add(new("d"));
+
+        model.SelectedEntry.Should().BeSameAs(model.Entries["a"]);
+        model.CheckedEntries.Should().Equal(model.Entries["b"]);
+        events.Should().Equal("tree", "tree");
+    }
+
+    [Fact]
+    public void AllowsRemovingEntriesWhileEnumeratingCheckedEntries()
+    {
+        var model = CreateModel("a", "b", "c");
+        model.CheckedEntries.Add(model.Entries!["a"]);
+        model.CheckedEntries.Add(model.Entries["b"]);
+
+        foreach (var entry in model.CheckedEntries)
+            model.Entries.Remove(entry);
+
+        model.Entries.Select(x => x.Name).Should().Equal("c");
+        model.CheckedEntries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RenamingKeepsSelectionAndCheckState()
+    {
+        var model = CreateModel("a", "b");
+        var entry = model.Entries!["a"];
+        model.SelectedEntry = entry;
+        model.CheckedEntries.Add(entry);
+        var events = RecordEvents(model);
+
+        model.Entries.Rename(entry, "z");
+        model.SelectedEntry.Should().BeSameAs(entry);
+        model.CheckedEntries.Should().Equal(entry);
+        events.Should().Equal("tree");
+
+        entry.Name = "y"; // Without informing the collection
+        model.Entries.Add(new("c"));
+        model.SelectedEntry.Should().BeSameAs(entry);
+        model.CheckedEntries.Should().Equal(entry);
+        events.Should().Equal("tree", "tree");
+    }
+
+    private record TestRecord : INamed
+    {
+        public string Name { get; set; } = "";
+    }
+
+    [Fact]
+    public void RenamingKeepsCheckStateWithValueEquality()
+    {
+        var entry = new TestRecord {Name = "a"};
+        var model = new FilteredTreeModel<TestRecord> {Entries = new() {entry}};
+        model.CheckedEntries.Add(entry);
+
+        model.Entries!.Rename(entry, "z");
+
+        model.CheckedEntries.Contains(entry).Should().BeTrue();
+        model.Build().Should().ContainSingle().Which.Checked.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ReplacingWithCloneKeepsSelectionAndCheckState()
+    {
+        var model = CreateModel("a", "b");
+        model.SelectedEntry = model.Entries!["a"];
+        model.CheckedEntries.Add(model.Entries["a"]);
+        var events = RecordEvents(model);
+
+        var clone = new TestElement("a");
+        model.Entries[0] = clone;
+
+        model.SelectedEntry.Should().BeSameAs(clone);
+        model.CheckedEntries.Should().Equal(clone);
+        events.Should().Equal("tree", "checked");
+    }
+
+    [Fact]
+    public void RemovingAndAddingAgainDoesNotRestoreState()
+    {
+        var model = CreateModel("a");
+        var entry = model.Entries!["a"];
+        model.SelectedEntry = entry;
+        model.CheckedEntries.Add(entry);
+
+        model.Entries.Remove(entry);
+        model.Entries.Add(entry);
+
+        model.SelectedEntry.Should().BeNull();
+        model.CheckedEntries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SettingEntriesUpdatesSelection()
+    {
+        var model = CreateModel("a", "b");
+        model.SelectedEntry = model.Entries!["a"];
+        model.CheckedEntries.Add(model.Entries["b"]);
+        var events = RecordEvents(model);
+
+        model.Entries = new() {new("a")};
+        model.SelectedEntry.Should().BeSameAs(model.Entries["a"]);
+        events.Should().Equal("tree", "checked");
+
+        events.Clear();
+        model.Entries = new() {new("c")};
+        model.SelectedEntry.Should().BeNull();
+        events.Should().Equal("tree", "selected");
+    }
+
+    private struct TestStruct(string name) : INamed
+    {
+        public string Name { get; set; } = name;
+    }
+
+    [Fact]
+    public void SupportsValueTypes()
+    {
+        var model = new FilteredTreeModel<TestStruct> {Entries = new() {new("a")}};
+        var events = RecordEvents(model);
+
+        model.Entries!.Add(new("b"));
+        events.Should().Equal("tree");
+
+        model.SelectedEntry = model.Entries["a"];
+        model.Entries.Remove("a");
+        model.SelectedEntry.Name.Should().BeNull();
+        events.Should().Equal("tree", "tree", "selected");
+    }
 }

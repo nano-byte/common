@@ -17,12 +17,24 @@ public sealed class FilteredTreeModel<T> where T : INamed
 
     private void OnChanged() => Changed?.Invoke();
 
+    /// <summary>
+    /// Raised after <see cref="Changed"/> when a change to <see cref="Entries"/> caused <see cref="SelectedEntry"/> to be cleared.
+    /// </summary>
+    /// <remarks>Not raised for changes made via <see cref="SelectedEntry"/> or <see cref="Select"/>.</remarks>
+    public event Action? SelectedEntryChanged;
+
+    /// <summary>
+    /// Raised after <see cref="Changed"/> when a change to <see cref="Entries"/> caused the content of <see cref="CheckedEntries"/> to change.
+    /// </summary>
+    /// <remarks>Not raised for changes made via <see cref="CheckedEntries"/> or <see cref="SetChecked"/>.</remarks>
+    public event Action? CheckedEntriesChanged;
+
     private NamedCollection<T>? _entries;
 
     /// <summary>
     /// The objects to be listed in the tree.
     /// </summary>
-    /// <remarks>Changes within the collection raise <see cref="Changed"/>. Setting this clears <see cref="CheckedEntries"/>.</remarks>
+    /// <remarks>Changes within the collection raise <see cref="Changed"/>. Setting this clears <see cref="CheckedEntries"/>, but keeps <see cref="SelectedEntry"/> if the new collection contains an entry with the same name.</remarks>
     [SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly", Justification = "This model is supposed to represent a live and mutable collection")]
     public NamedCollection<T>? Entries
     {
@@ -34,25 +46,52 @@ public sealed class FilteredTreeModel<T> where T : INamed
             _entries = value;
             _entries?.CollectionChanged += OnCollectionChanged;
 
-            _checkedEntries.Clear();
-            OnChanged();
+            OnEntriesChanged(checkedEntries: []);
         }
     }
 
-    private void OnCollectionChanged(object sender) => OnChanged();
+    private void OnCollectionChanged(object sender) => SyncEntries();
+
+    private void SyncEntries()
+    {
+        // Look up by name to handle cloned entries
+        var checkedNames = new HashSet<string>(_checkedEntries.Select(x => x.Name));
+        OnEntriesChanged([..(_entries ?? []).Where(x => checkedNames.Contains(x.Name))]);
+    }
+
+    private void OnEntriesChanged(HashSet<T> checkedEntries)
+    {
+        // Callers may still be enumerating the old set
+        bool checkedEntriesChanged = !checkedEntries.SetEquals(_checkedEntries);
+        _checkedEntries = checkedEntries;
+
+        string? selectedName = SelectedEntry?.Name;
+        SelectedEntry = (_entries ?? []).FirstOrDefault(x => x.Name == selectedName);
+        bool selectedEntryChanged = SelectedEntry?.Name != selectedName;
+
+        OnChanged();
+        if (selectedEntryChanged) SelectedEntryChanged?.Invoke();
+        if (checkedEntriesChanged) CheckedEntriesChanged?.Invoke();
+    }
 
     /// <summary>
     /// The object currently selected; <c>null</c> for no selection.
     /// </summary>
-    /// <remarks>Always included in the tree, even if it does not match the <see cref="Filter"/>. Does not raise <see cref="Changed"/>, since the frontend may want to scroll to the new selection when rebuilding.</remarks>
+    /// <remarks>
+    /// Always included in the tree, even if it does not match the <see cref="Filter"/>. Does not raise <see cref="Changed"/>, since the frontend may want to scroll to the new selection when rebuilding.
+    /// Cleared when the object is removed from <see cref="Entries"/>.
+    /// </remarks>
     public T? SelectedEntry { get; set; }
 
-    private readonly HashSet<T> _checkedEntries = [];
+    private HashSet<T> _checkedEntries = [];
 
     /// <summary>
     /// All objects currently marked with a check box.
     /// </summary>
-    /// <remarks>Always included in the tree, even if they do not match the <see cref="Filter"/>. Does NOT create a defensive copy. Take care to only add valid elements when modifying. Rebuild the tree after changing.</remarks>
+    /// <remarks>
+    /// Always included in the tree, even if they do not match the <see cref="Filter"/>. Does NOT create a defensive copy. Take care to only add valid elements when modifying. Rebuild the tree after changing.
+    /// Objects removed from <see cref="Entries"/> are also removed here. Do not hold on to this collection, since changing <see cref="Entries"/> replaces it.
+    /// </remarks>
     public ICollection<T> CheckedEntries => _checkedEntries;
 
     /// <summary>

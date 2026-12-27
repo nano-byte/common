@@ -77,6 +77,7 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     /// <summary>
     /// The <see cref="INamed"/> object currently selected in the <see cref="TreeView"/>; <c>null</c> for no selection.
     /// </summary>
+    /// <remarks>Cleared when the object is removed from <see cref="Nodes"/>.</remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public T? SelectedEntry
     {
@@ -92,7 +93,10 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
     /// <summary>
     /// Returns a list of all <see cref="INamed"/> objects currently marked with a check box.
     /// </summary>
-    /// <remarks>Does NOT create a defensive copy. Take care to only add valid elements when modifying. Call <see cref="UpdateList"/> after changing.</remarks>
+    /// <remarks>
+    /// Does NOT create a defensive copy. Take care to only add valid elements when modifying. Call <see cref="UpdateList"/> after changing.
+    /// Objects removed from <see cref="Nodes"/> are also removed here. Do not hold on to this collection, since changing <see cref="Nodes"/> replaces it.
+    /// </remarks>
     /// <see cref="CheckBoxes"/>
     public ICollection<T> CheckedEntries => _model.CheckedEntries;
 
@@ -134,6 +138,8 @@ public sealed partial class FilteredTreeView<T> : UserControl where T : INamed
         textSearch.HintText = Resources.Search;
         treeView.NodeMouseClick += treeView_NodeMouseClick;
         _model.Changed += () => UpdateList();
+        _model.SelectedEntryChanged += OnSelectedEntryChanged;
+        _model.CheckedEntriesChanged += OnCheckedEntriesChanged;
     }
     #endregion
 

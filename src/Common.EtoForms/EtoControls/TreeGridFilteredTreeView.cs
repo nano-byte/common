@@ -113,6 +113,8 @@ internal sealed class TreeGridFilteredTreeView<T> : IFilteredTreeView<T> where T
         _treeView.PreLoad += OnPreLoad;
 
         _model.Changed += UpdateList;
+        _model.SelectedEntryChanged += OnSelectedEntryChanged;
+        _model.CheckedEntriesChanged += OnCheckedEntriesChanged;
 
         Control = new TableLayout
         {
