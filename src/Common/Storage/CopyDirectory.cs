@@ -45,7 +45,7 @@ public class CopyDirectory(
     protected override void HandleDirectory(DirectoryInfo directory)
     {
         if (!FollowSymlinks && directory.IsSymlink(out string? symlinkTarget))
-            CreateSymlink(PathInDestination(directory), symlinkTarget);
+            CreateSymlink(PathInDestination(directory), symlinkTarget, directory: true); // The target may not exist at the destination yet
         else
             Directory.CreateDirectory(PathInDestination(directory));
     }
@@ -100,12 +100,13 @@ public class CopyDirectory(
     /// </summary>
     /// <param name="linkPath">The path of the link to create.</param>
     /// <param name="linkTarget">The path of the existing file or directory to point to (relative to <paramref name="linkPath"/>).</param>
+    /// <param name="directory"><c>true</c> for a directory symlink; <c>null</c> to auto-detect.</param>
     /// <exception cref="IOException">A problem occurred while creating the symlink.</exception>
     /// <exception cref="UnauthorizedAccessException">Write access to the <paramref name="linkPath"/> is not permitted.</exception>
-    private void CreateSymlink([Localizable(false)] string linkPath, [Localizable(false)] string linkTarget)
+    private void CreateSymlink([Localizable(false)] string linkPath, [Localizable(false)] string linkTarget, bool? directory = null)
     {
         if (File.Exists(linkPath) && Overwrite) File.Delete(linkPath);
-        FileUtils.CreateSymlink(linkPath, linkTarget);
+        FileUtils.CreateSymlink(linkPath, linkTarget, directory);
     }
 
     private string PathInDestination(FileSystemInfo element)

@@ -174,6 +174,38 @@ public class CopyDirectoryTest
             Path.Combine(destination, "a%41"));
     }
 
+    /// <summary>
+    /// Ensures directory symlinks are preserved even if they are copied before their targets.
+    /// </summary>
+    [Fact]
+    public void CopyDirectorySymlinkBeforeTarget()
+    {
+        using var source = new TemporaryDirectory("unit-tests");
+        Directory.CreateDirectory(Path.Combine(source, "z-target"));
+        File.WriteAllText(Path.Combine(source, "z-target", "file"), "A");
+        CreateSymlinkOrSkip(Path.Combine(source, "a-symlink"), "z-target");
+
+        using var destination = new TemporaryDirectory("unit-tests");
+
+        new CopyDirectory(source, destination).Run(TestContext.Current.CancellationToken);
+
+        FileUtils.IsSymlink(Path.Combine(destination, "a-symlink"), out string? target).Should().BeTrue();
+        target.Should().Be("z-target");
+        Directory.GetFiles(Path.Combine(destination, "a-symlink")).Should().Equal(Path.Combine(destination, "a-symlink", "file"));
+    }
+
+    private static void CreateSymlinkOrSkip(string sourcePath, string targetPath)
+    {
+        try
+        {
+            FileUtils.CreateSymlink(sourcePath, targetPath);
+        }
+        catch (NotAdminException)
+        {
+            throw new Exception($"{Xunit.v3.DynamicSkipToken.Value}Cannot test NTFS symlinks due to insufficient privileges");
+        }
+    }
+
     [MustDisposeResource]
     internal static TemporaryDirectory CreateTestDir()
     {

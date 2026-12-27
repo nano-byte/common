@@ -541,6 +541,19 @@ public static class FileUtils
     /// <exception cref="UnauthorizedAccessException">You have insufficient rights to create the symbolic link.</exception>
     /// <exception cref="PlatformNotSupportedException">This method is called on a system with no symbolic link support.</exception>
     public static void CreateSymlink([Localizable(false)] string sourcePath, [Localizable(false)] string targetPath)
+        => CreateSymlink(sourcePath, targetPath, directory: null);
+
+    /// <summary>
+    /// Creates a new symbolic link to a file or directory.
+    /// </summary>
+    /// <param name="sourcePath">The path of the link to create.</param>
+    /// <param name="targetPath">The path of the file or directory to point to (relative to <paramref name="sourcePath"/>).</param>
+    /// <param name="directory"><c>true</c> to create a directory symbolic link; <c>false</c> to create a file symbolic link; <c>null</c> to detect this based on the existing <paramref name="targetPath"/>. Only makes a difference on Windows.</param>
+    /// <exception cref="IOException">Creating the symbolic link failed.</exception>
+    /// <exception cref="NotAdminException">You lack the privilege for creating symbolic links.</exception>
+    /// <exception cref="UnauthorizedAccessException">You have insufficient rights to create the symbolic link.</exception>
+    /// <exception cref="PlatformNotSupportedException">This method is called on a system with no symbolic link support.</exception>
+    internal static void CreateSymlink([Localizable(false)] string sourcePath, [Localizable(false)] string targetPath, bool? directory)
     {
         #region Sanity checks
         if (string.IsNullOrEmpty(sourcePath)) throw new ArgumentNullException(nameof(sourcePath));
@@ -568,7 +581,8 @@ public static class FileUtils
         {
             try
             {
-                WindowsUtils.CreateSymlink(sourcePath, targetPath);
+                if (directory == null) WindowsUtils.CreateSymlink(sourcePath, targetPath);
+                else WindowsUtils.CreateSymlink(sourcePath, targetPath, directory.Value);
             }
             #region Error handling
             catch (Win32Exception ex)
