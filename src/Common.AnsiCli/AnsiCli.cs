@@ -55,7 +55,7 @@ public static class AnsiCli
             if (browsable?.Browsable == false) continue;
             var displayName = property.GetCustomAttribute<DisplayNameAttribute>(inherit: true);
 
-            table.AddColumn(new TableColumn(displayName?.DisplayName ?? property.Name));
+            table.AddColumn(new TableColumn(new Text(displayName?.DisplayName ?? property.Name)));
             getters.Add(property.GetMethod);
         }
 
@@ -109,7 +109,7 @@ public static class AnsiCli
                 partialName += nameSplit[i];
                 subTree = nodeLookup.GetOrAdd(partialName, () => (i == nameSplit.Length - 1)
                     ? subTree.AddNode(Node(entry)) // Node for actual entry
-                    : subTree.AddNode(nameSplit[i])); // Intermediate node
+                    : subTree.AddNode(new Text(nameSplit[i]))); // Intermediate node
                 partialName += separator;
             }
         }
