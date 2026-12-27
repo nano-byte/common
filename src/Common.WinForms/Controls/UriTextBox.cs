@@ -8,7 +8,7 @@ namespace NanoByte.Common.Controls;
 /// <summary>
 /// A <see cref="HintTextBox"/> designed specifically for entering URIs.
 /// </summary>
-/// <remarks>Will turn red for invalid input and green for valid input. Will not allow focus to be lost for invalid input.</remarks>
+/// <remarks>Will turn red for invalid input and green for valid input. Use <see cref="IsValid"/> to check the input.</remarks>
 [Description("""A HintTextBox designed specifically for entering URIs.""")]
 public class UriTextBox : HintTextBox
 {
@@ -41,7 +41,7 @@ public class UriTextBox : HintTextBox
     /// The <see cref="Uri"/> represented by this text box.
     /// </summary>
     /// <exception cref="UriFormatException">Trying to read while <see cref="TextBox.Text"/> is not a well-formed <see cref="Uri"/>.</exception>
-    /// <remarks>It is always safe to set this property. It is safe to read this property after validation has been performed.</remarks>
+    /// <remarks>It is always safe to set this property. It is safe to read this property if <see cref="IsValid"/> is <c>true</c>.</remarks>
     [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Uri? Uri { get => string.IsNullOrEmpty(Text) ? null : new Uri(Text, AllowRelative ? UriKind.RelativeOrAbsolute : UriKind.Absolute); set => Text = value?.ToStringRfc() ?? ""; }
 
