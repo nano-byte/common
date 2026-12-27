@@ -78,6 +78,17 @@ public class DialogTaskHandler(Control? owner = null) : GuiTaskHandlerBase
         Invoke(() => OutputGridBox.Show(owner, title, data));
     }
 
+    /// <inheritdoc/>
+    public override void Output<T>(string title, NamedCollection<T> data)
+    {
+        #region Sanity checks
+        if (title == null) throw new ArgumentNullException(nameof(title));
+        if (data == null) throw new ArgumentNullException(nameof(data));
+        #endregion
+
+        Invoke(() => OutputTreeBox.Show(owner, title, data));
+    }
+
     public override void Error(Exception exception)
     {
         #region Sanity checks
