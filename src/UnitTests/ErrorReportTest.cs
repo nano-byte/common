@@ -57,4 +57,37 @@ public class ErrorReportTest
 
         ShouldContain(XmlStorage.FromXmlString<ErrorReport>(xml), $"a\ufffd[31mb\ufffdc\ufffdd\ufffde\ufffd <&> \t\n ä {emoji}");
     }
+
+    /// <summary>
+    /// Makes sure the user name is replaced in all text values but not in the XML markup.
+    /// </summary>
+    [Theory]
+    [InlineData("alice")]
+    [InlineData("os")] // Also an XML tag name
+    [InlineData("er")] // Also part of an XML tag name
+    [InlineData("xml")]
+    [InlineData("a&b")] // Escaped in XML
+    public void TestAnonymize(string userName)
+    {
+        string text = $"C:\\Data\\{userName}\\file /home/{userName}";
+        var report = GetReport(text);
+
+        string xml = report.ToXmlStringAnonymized(userName);
+
+        var deserialized = XmlStorage.FromXmlString<ErrorReport>(xml);
+        deserialized.Application.Arguments![1].Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+        deserialized.Exception!.Message.Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+        deserialized.Exception.Source.Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+        deserialized.Exception.StackTrace.Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+        deserialized.Exception.InnerException!.Message.Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+        deserialized.Log.Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+        deserialized.Comments.Should().Be(@"C:\Data\[USERNAME]\file /home/[USERNAME]");
+
+        ShouldContain(report, text); // Original remains unmodified
+    }
+
+    [Fact]
+    public void TestAnonymizeShortUserName()
+        => XmlStorage.FromXmlString<ErrorReport>(GetReport("a b c").ToXmlStringAnonymized("b"))
+                     .Log.Should().Be("a b c");
 }

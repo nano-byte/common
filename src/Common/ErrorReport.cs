@@ -79,28 +79,30 @@ public sealed class ErrorReport
     /// </summary>
     /// <remarks>Characters that are not allowed in XML are replaced with <c>U+FFFD</c>.</remarks>
     [RequiresDynamicCode("XML serialization requires runtime code generation.")]
+    public string ToXmlStringAnonymized() => ToXmlStringAnonymized(Environment.UserName);
+
+    [RequiresDynamicCode("XML serialization requires runtime code generation.")]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "All serialized types are part of this assembly.")]
-    public string ToXmlStringAnonymized()
+    internal string ToXmlStringAnonymized(string userName)
     {
         using var stream = new MemoryStream();
-        using (var writer = new ReportXmlWriter(stream) {Formatting = Formatting.Indented})
+        using (var writer = new ReportXmlWriter(stream, userName) {Formatting = Formatting.Indented})
             XmlStorage.GetSerializer(typeof(ErrorReport)).Serialize(writer, this, new XmlSerializerNamespaces([new XmlQualifiedName("", "")]));
-
-        string serialized = EncodingUtils.Utf8.GetString(stream.ToArray());
-        return Environment.UserName.Length > 1
-            ? serialized.Replace(Environment.UserName, "[USERNAME]")
-            : serialized;
+        return EncodingUtils.Utf8.GetString(stream.ToArray());
     }
 
     /// <summary>
-    /// Replaces characters that are not allowed in XML 1.0 (e.g., control characters or unpaired surrogates).
+    /// Replaces the user name and characters that are not allowed in XML 1.0 (e.g., control characters or unpaired surrogates).
     /// </summary>
-    private sealed class ReportXmlWriter(Stream stream) : XmlTextWriter(stream, EncodingUtils.Utf8)
+    private sealed class ReportXmlWriter(Stream stream, string userName) : XmlTextWriter(stream, EncodingUtils.Utf8)
     {
         private static readonly Regex _illegalChars = new(@"[\0-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]");
 
         public override void WriteString(string? text)
-            => base.WriteString(text == null ? null : _illegalChars.Replace(text, "\ufffd"));
+        {
+            if (userName.Length > 1) text = text?.Replace(userName, "[USERNAME]");
+            base.WriteString(text == null ? null : _illegalChars.Replace(text, "\ufffd"));
+        }
     }
 
     /// <summary>
