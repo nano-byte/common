@@ -3,6 +3,8 @@
 
 namespace NanoByte.Common.Storage;
 
+// The working directory is shared by the entire process
+[CollectionDefinition("WorkingDir", DisableParallelization = true)]
 [Collection("WorkingDir")]
 public class WorkingDirectoryTest
 {
