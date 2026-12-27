@@ -81,6 +81,16 @@ public class NetrcTest
     }
 
     [Fact]
+    public void TestHostNamesAreCaseInsensitive()
+    {
+        var netrc = Parse("machine A.com login u1 password p1\nmachine a.COM login u2 password p2");
+        netrc.Should().ContainSingle().Which.Value.UserName.Should().Be("u1", because: "the first entry wins");
+        netrc["a.com"].UserName.Should().Be("u1");
+
+        new NetrcCredentialProvider(netrc).GetCredential(new("https://a.com/"))!.UserName.Should().Be("u1");
+    }
+
+    [Fact]
     public void TestProviderUsesDefault()
     {
         var provider = new NetrcCredentialProvider(Parse("machine a.com login u1 password p1\ndefault login anonymous password guest"));

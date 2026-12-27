@@ -17,6 +17,11 @@ public sealed class Netrc : Dictionary<string, NetworkCredential>
     public static string DefaultPath { get; } = Environment.GetEnvironmentVariable("NETRC") ?? Paths.Combine(Locations.HomeDir, ".netrc");
 
     /// <summary>
+    /// Creates an empty map. Host names are case-insensitive.
+    /// </summary>
+    public Netrc() : base(StringComparer.OrdinalIgnoreCase) {}
+
+    /// <summary>
     /// The credentials to use for hosts that are not listed (<c>default</c> entry); <c>null</c> if there are none.
     /// </summary>
     public NetworkCredential? Default { get; set; }
