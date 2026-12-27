@@ -150,7 +150,7 @@ public class MonitoredCollection<T> : Collection<T>
     /// </summary>
     /// <param name="collection">A collection of items to add to the collection.</param>
     /// <remarks>
-    ///   <para>All events are raised en bloc after the items have been added.</para>
+    ///   <para>All events are raised en bloc after the items have been added. If an exception occurs, events are raised for the items that were already processed.</para>
     ///   <para>After calling this method this collection will contain a superset of the items in <paramref name="collection"/>, but not necessarily in the same order.</para>
     /// </remarks>
     public void AddMany([InstantHandle] IEnumerable<T> collection)
@@ -165,16 +165,22 @@ public class MonitoredCollection<T> : Collection<T>
 
         // Add all items without raising the events yet
         _dontRaiseEvents = true;
-        foreach (var item in collection.Where(item => !Contains(item)))
+        try
         {
-            Add(item);
-            added.AddLast(item);
+            foreach (var item in collection.Where(item => !Contains(item)))
+            {
+                Add(item);
+                added.AddLast(item);
+            }
         }
-        _dontRaiseEvents = false;
+        finally
+        {
+            _dontRaiseEvents = false;
 
-        // Raise the events afterwards en bloc
-        foreach (var item in added) OnAdded(item);
-        OnChanged();
+            // Raise the events afterwards en bloc
+            foreach (var item in added) OnAdded(item);
+            OnChanged();
+        }
     }
 
     /// <summary>
@@ -183,7 +189,7 @@ public class MonitoredCollection<T> : Collection<T>
     /// </summary>
     /// <param name="enumeration">An enumeration with items to add to the collection.</param>
     /// <remarks>
-    ///   <para>All events are raised en bloc after the items have been added.</para>
+    ///   <para>All events are raised en bloc after the items have been added. If an exception occurs, events are raised for the items that were already processed.</para>
     ///   <para>After calling this method this collection will contain the same items as <paramref name="enumeration"/>, but not necessarily in the same order.</para>
     /// </remarks>
     public void SetMany([InstantHandle] IEnumerable<T> enumeration)
@@ -200,16 +206,25 @@ public class MonitoredCollection<T> : Collection<T>
         var removed = new LinkedList<T>();
 
         // Remove superfluous items without raising the events yet
+        bool completed = false;
         _dontRaiseEvents = true;
-        foreach (var item in copy.Where(item => !enumeration.Contains(item)))
+        try
         {
-            Remove(item);
-            removed.AddLast(item);
+            foreach (var item in copy.Where(item => !enumeration.Contains(item)))
+            {
+                Remove(item);
+                removed.AddLast(item);
+            }
+            completed = true;
         }
-        _dontRaiseEvents = false;
+        finally
+        {
+            _dontRaiseEvents = false;
 
-        // Raise the events afterwards en bloc
-        foreach (var item in removed) Removed?.Invoke(item);
+            // Raise the events afterwards en bloc
+            foreach (var item in removed) OnRemoved(item);
+            if (!completed) OnChanged(); // Otherwise raised by AddMany() below
+        }
 
         // Add any new items (raising all events en bloc)
         AddMany(enumeration);

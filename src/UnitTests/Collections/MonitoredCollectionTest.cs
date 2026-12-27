@@ -122,4 +122,91 @@ public class MonitoredCollectionTest
         collection.Invoking(c => c.Add("item3"))
                   .Should().Throw<InvalidOperationException>();
     }
+
+    private static List<string> RecordEvents(MonitoredCollection<string> collection)
+    {
+        var events = new List<string>();
+        collection.Added += item => events.Add($"Added {item}");
+        collection.Removed += item => events.Add($"Removed {item}");
+        collection.Changed += () => events.Add("Changed");
+        return events;
+    }
+
+    [Fact]
+    public void AddManyRaisesEventsEnBloc()
+    {
+        var collection = new MonitoredCollection<string> {"a"};
+        var events = RecordEvents(collection);
+
+        collection.AddMany(["a", "b", "c"]);
+
+        collection.Should().Equal("a", "b", "c");
+        events.Should().Equal("Added b", "Added c", "Changed");
+    }
+
+    [Fact]
+    public void SetManyRaisesEventsEnBloc()
+    {
+        var collection = new MonitoredCollection<string> {"a", "b"};
+        var events = RecordEvents(collection);
+
+        collection.SetMany(["b", "c"]);
+
+        collection.Should().Equal("b", "c");
+        events.Should().Equal("Removed a", "Added c", "Changed");
+    }
+
+    /// <summary>
+    /// Makes sure events are raised for the items added before an exception occurred and also for any later changes.
+    /// </summary>
+    [Fact]
+    public void AddManyRaisesEventsAfterException()
+    {
+        var collection = new MonitoredCollection<string>(maxElements: 2);
+        var events = RecordEvents(collection);
+
+        collection.Invoking(c => c.AddMany(["a", "b", "c"]))
+                  .Should().Throw<InvalidOperationException>();
+        collection.Should().Equal("a", "b");
+        events.Should().Equal("Added a", "Added b", "Changed");
+
+        events.Clear();
+        collection.Remove("a");
+        events.Should().Equal("Removed a", "Changed");
+    }
+
+    /// <summary>
+    /// Makes sure events are raised for the items removed before an exception occurred and also for any later changes.
+    /// </summary>
+    [Fact]
+    public void SetManyRaisesEventsAfterExceptionWhileRemoving()
+    {
+        var collection = new MonitoredCollection<string> {"a", "b", "c"};
+        var events = RecordEvents(collection);
+        collection.Removing += item =>
+        {
+            if (item == "b") throw new InvalidOperationException("Test");
+        };
+
+        collection.Invoking(c => c.SetMany(["d"]))
+                  .Should().Throw<InvalidOperationException>().WithMessage("Test");
+        collection.Should().Equal("b", "c");
+        events.Should().Equal("Removed a", "Changed");
+
+        events.Clear();
+        collection.Add("e");
+        events.Should().Equal("Added e", "Changed");
+    }
+
+    [Fact]
+    public void SetManyRaisesEventsAfterExceptionWhileAdding()
+    {
+        var collection = new MonitoredCollection<string>(maxElements: 2) {"a", "b"};
+        var events = RecordEvents(collection);
+
+        collection.Invoking(c => c.SetMany(["b", "c", "d"]))
+                  .Should().Throw<InvalidOperationException>();
+        collection.Should().Equal("b", "c");
+        events.Should().Equal("Removed a", "Added c", "Changed");
+    }
 }
