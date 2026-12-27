@@ -156,7 +156,12 @@ internal sealed class ScrollablePropertyEditor : IPropertyEditor
                 MaxValue = range?.Maximum is int max ? max : int.MaxValue
             };
             _refreshActions.Add(() => stepper.Value = property.GetValue(_selectedObject!) as int? ?? 0);
-            stepper.ValueChanged += delegate { SetValue(property, (int)stepper.Value); };
+            int generation = _generation;
+            stepper.ValueChanged += delegate
+            {
+                // Pending input is committed on losing focus, which may be caused by the control being replaced
+                if (generation == _generation) SetValue(property, (int)stepper.Value);
+            };
             return stepper;
         }
 
