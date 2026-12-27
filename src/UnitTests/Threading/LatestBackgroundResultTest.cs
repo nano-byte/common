@@ -42,7 +42,7 @@ public class LatestBackgroundResultTest
         var subject = new LatestBackgroundResult<string>();
         subject.Run(_ => "hello");
 
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        SpinWait.SpinUntil(() => subject.Result != null, TimeSpan.FromSeconds(10));
 
         subject.ConsumeResult().Should().Be("hello");
         subject.Result.Should().BeNull();
