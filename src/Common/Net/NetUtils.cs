@@ -4,6 +4,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Security;
+using System.Text.RegularExpressions;
 using NanoByte.Common.Native;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -25,7 +26,7 @@ public static class NetUtils
     /// <summary>
     /// Applies environment variable HTTP proxy server configuration if present.
     /// </summary>
-    /// <remarks>Uses classic Linux environment variables: http_proxy, http_proxy_user, http_proxy_pass</remarks>
+    /// <remarks>Uses classic Linux environment variables: <c>http_proxy</c>, <c>http_proxy_user</c>, <c>http_proxy_pass</c>, <c>no_proxy</c></remarks>
     public static void ApplyProxy()
     {
 #if NETFRAMEWORK
@@ -34,7 +35,7 @@ public static class NetUtils
 #endif
             if (GetProxyAddress() is {} address)
             {
-                var proxy = new WebProxy(address);
+                var proxy = new WebProxy(address) {BypassList = GetProxyBypassList()};
                 if (GetProxyCredentials() is {} credentials)
                     proxy.Credentials = credentials;
 
@@ -65,7 +66,7 @@ public static class NetUtils
     private static Uri? GetProxyAddress()
     {
         if (GetEnvVar("http_proxy") is not {} value) return null;
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var address))
+        if (!Uri.TryCreate(value.Contains("://") ? value : "http://" + value, UriKind.Absolute, out var address))
         {
             Log.Warn("Unable to parse http_proxy value as URI: " + value);
             return null;
@@ -78,6 +79,15 @@ public static class NetUtils
         && GetEnvVar("http_proxy_pass") is {} password
             ? new(username, password)
             : null;
+
+    /// <summary>
+    /// Gets regular expressions for addresses of hosts listed in <c>no_proxy</c> and their subdomains.
+    /// </summary>
+    private static string[] GetProxyBypassList()
+        => (GetEnvVar("no_proxy") ?? "")
+          .Split([',', ' '], StringSplitOptions.RemoveEmptyEntries)
+          .Select(x => x == "*" ? "." : $@"^[a-z]+://([^/]+\.)?{Regex.Escape(x.TrimStart('*', '.'))}(:\d+)?$")
+          .ToArray();
 
     private static string? GetEnvVar(string name)
         => (Environment.GetEnvironmentVariable(name)

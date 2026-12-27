@@ -1,6 +1,8 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using System.Net;
+
 namespace NanoByte.Common.Net;
 
 /// <summary>
@@ -10,4 +12,49 @@ public class NetUtilsTest
 {
     [Fact]
     public void TestConfigureTls() => NetUtils.ConfigureTls();
+
+    [Theory]
+    [InlineData("localhost,.corp.example, example.com", "http://localhost:1234/", true)]
+    [InlineData("localhost,.corp.example, example.com", "https://a.corp.example/x?y", true)]
+    [InlineData("localhost,.corp.example, example.com", "https://example.com/", true)]
+    [InlineData("localhost,.corp.example, example.com", "https://sub.example.com:444/", true)]
+    [InlineData("localhost,.corp.example, example.com", "https://notexample.com/", false)]
+    [InlineData("localhost,.corp.example, example.com", "https://example.com.other.org/", false)]
+    [InlineData("localhost,.corp.example, example.com", "http://other.org/example.com", false)]
+    [InlineData("*", "https://example.com/", true)]
+    [InlineData("*.example.com", "https://sub.example.com/", true)]
+    [InlineData(null, "https://example.com/", false)]
+    public void TestApplyProxy(string? noProxy, string uri, bool bypassed)
+    {
+        var previousProxy = WebRequest.DefaultWebProxy;
+        string? previousHttpProxy = Environment.GetEnvironmentVariable("http_proxy");
+        string? previousNoProxy = Environment.GetEnvironmentVariable("no_proxy");
+#if NET
+        var previousClientProxy = System.Net.Http.HttpClient.DefaultProxy;
+#endif
+
+        try
+        {
+            Environment.SetEnvironmentVariable("http_proxy", "myproxy:8080");
+            Environment.SetEnvironmentVariable("no_proxy", noProxy);
+            NetUtils.ApplyProxy();
+
+#if NET
+            var proxy = System.Net.Http.HttpClient.DefaultProxy;
+#else
+            var proxy = WebRequest.DefaultWebProxy!;
+#endif
+            proxy.IsBypassed(new(uri)).Should().Be(bypassed);
+            if (!bypassed) proxy.GetProxy(new(uri)).Should().Be(new Uri("http://myproxy:8080/"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("http_proxy", previousHttpProxy);
+            Environment.SetEnvironmentVariable("no_proxy", previousNoProxy);
+            WebRequest.DefaultWebProxy = previousProxy;
+#if NET
+            System.Net.Http.HttpClient.DefaultProxy = previousClientProxy;
+#endif
+        }
+    }
 }
