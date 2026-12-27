@@ -81,7 +81,7 @@ public static class AnsiCli
     /// <summary>
     /// Formats data as a tree.
     /// </summary>
-    /// <param name="data">The data to show as nodes in the tree.</param>
+    /// <param name="data">The data to show as nodes in the tree. The first entry is used as the root.</param>
     /// <param name="separator">The character used to split <see cref="INamed.Name"/>s into tree levels.</param>
     [SuppressMessage("ReSharper", "SuspiciousTypeConversion.Global")]
     public static IRenderable Tree<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(NamedCollection<T> data, char separator = Named.TreeSeparator)
@@ -89,13 +89,14 @@ public static class AnsiCli
     {
         static IRenderable Node(T entry) => Table(new NamedCollection<T> {entry});
 
+        if (data.Count == 0) return Table(data);
+
         // Always use first entry as root
         var first = data[0];
-        data.RemoveAt(0);
         var tree = new Tree(Node(first));
         var nodeLookup = new Dictionary<string, IHasTreeNodes> {[first.Name] = tree};
 
-        foreach (var entry in data)
+        foreach (var entry in data.Skip(1))
         {
             // Start off at the top-level
             IHasTreeNodes subTree = tree;
