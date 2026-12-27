@@ -30,6 +30,14 @@ public sealed class ShadowingStream(Stream underlyingStream, Stream shadowStream
 
 #if NET
     /// <inheritdoc/>
+    public override int Read(Span<byte> buffer)
+    {
+        int read = UnderlyingStream.Read(buffer);
+        shadowStream.Write(buffer[..read]);
+        return read;
+    }
+
+    /// <inheritdoc/>
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         int read = await UnderlyingStream.ReadAsync(buffer, cancellationToken);
