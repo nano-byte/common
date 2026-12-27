@@ -411,7 +411,8 @@ public static class RegistryUtils
             else
             {
                 x64 = false;
-                return Registry.LocalMachine.OpenSubKeyChecked($@"Wow6432Node\{subkeyName}");
+                using var hklm32 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
+                return hklm32.OpenSubKeyChecked(subkeyName);
             }
         }
         else
