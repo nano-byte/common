@@ -27,7 +27,7 @@ public class DropDownContainer : UserControl
 
     protected override bool ProcessDialogKey(Keys keyData)
     {
-        if (keyData.HasFlag(Keys.Enter) && ActiveControl is Button button)
+        if ((keyData & Keys.KeyCode) == Keys.Enter && (keyData & (Keys.Alt | Keys.Control)) == Keys.None && ActiveControl is Button button)
         {
             button.PerformClick();
             return true;
