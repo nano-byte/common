@@ -1,6 +1,7 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using System.Globalization;
 using System.Text;
 
 namespace NanoByte.Common.Controls;
@@ -66,14 +67,31 @@ public sealed class RtfBuilder
             builder.Append("\\cf");
             builder.Append((int)color + 1);
             builder.Append(" ");
-            builder.Append(text.Replace(@"\", @"\\")
-                               .Replace("{", @"\{")
-                               .Replace("}", @"\}")
-                               .Replace(Environment.NewLine, "\\par\n")
-                               .Replace("\n", "\\par\n"));
+            AppendUnicode(builder, text.Replace(@"\", @"\\")
+                                       .Replace("{", @"\{")
+                                       .Replace("}", @"\}")
+                                       .Replace(Environment.NewLine, "\\par\n")
+                                       .Replace("\n", "\\par\n"));
             builder.Append("\\par\\par\n");
         }
         builder.Append("}");
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// Appends text, escaping all non-ASCII characters. RTF itself is limited to the current ANSI code page.
+    /// </summary>
+    private static void AppendUnicode(StringBuilder builder, string text)
+    {
+        foreach (char c in text)
+        {
+            if (c <= 0x7F) builder.Append(c);
+            else
+            { // Signed 16-bit value followed by a replacement character for readers without Unicode support
+                builder.Append(@"\u")
+                       .Append(unchecked((short)c).ToString(CultureInfo.InvariantCulture))
+                       .Append('?');
+            }
+        }
     }
 }
