@@ -1,6 +1,7 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using System.Net;
 using NanoByte.Common.Native;
 using NanoByte.Common.Net;
 
@@ -22,11 +23,27 @@ public class AnsiCliTaskHandler : CliTaskHandler
         => new NetrcCredentialProvider(
             WindowsUtils.IsWindowsNT
                 ? IsInteractive
-                    ? new WindowsCliCredentialProvider(beforePrompt: RemoveProgressBar)
+                    ? new PromptCredentialProvider(this, new WindowsCliCredentialProvider())
                     : new WindowsNonInteractiveCredentialProvider()
                 : KeyringCredentialProvider.ForCurrentOS(
-                    IsInteractive ? new AnsiCliCredentialProvider(beforePrompt: RemoveProgressBar, offerRemember: KeyringCredentialProvider.IsSupported) : null,
+                    IsInteractive ? new PromptCredentialProvider(this, new AnsiCliCredentialProvider(offerRemember: KeyringCredentialProvider.IsSupported)) : null,
                     interactive: IsInteractive));
+
+    /// <summary>
+    /// Prevents other tasks from showing progress bars while another provider prompts the user for credentials.
+    /// </summary>
+    private sealed class PromptCredentialProvider(AnsiCliTaskHandler handler, ICredentialProvider innerProvider) : ICredentialProvider
+    {
+        /// <inheritdoc/>
+        public NetworkCredential? GetCredential(Uri uri, bool previousIncorrect = false)
+        {
+            lock (_progressContextLock)
+            {
+                handler.RemoveProgressBar(); // Avoid simultaneous progress bars and input prompts
+                return innerProvider.GetCredential(uri, previousIncorrect);
+            }
+        }
+    }
 
 #if NET9_0_OR_GREATER
     private static readonly Lock _progressContextLock = new();
