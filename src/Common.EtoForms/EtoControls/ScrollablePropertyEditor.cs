@@ -63,8 +63,12 @@ internal sealed class ScrollablePropertyEditor : IPropertyEditor
     /// <summary>Suppresses change events while editor controls are updated programmatically.</summary>
     private bool _refreshing;
 
+    /// <summary>Incremented whenever the editor controls are replaced, to detect callbacks from controls that are no longer in use.</summary>
+    private int _generation;
+
     private void Build()
     {
+        _generation++;
         _refreshActions.Clear();
         _commitActions.Clear();
 
@@ -177,8 +181,12 @@ internal sealed class ScrollablePropertyEditor : IPropertyEditor
     /// </summary>
     private void HookTextCommit(Control control, PropertyDescriptor property, Func<string> getText)
     {
+        int generation = _generation;
+
         void Commit()
         {
+            if (generation != _generation) return;
+
             string text = getText();
             if (text == FormatValue(property)) return;
 
@@ -260,6 +268,7 @@ internal sealed class ScrollablePropertyEditor : IPropertyEditor
     /// <inheritdoc/>
     public void CommitPendingChanges()
     {
-        foreach (var action in _commitActions) action();
+        // Event handlers may cause the editor controls to be replaced
+        foreach (var action in _commitActions.ToList()) action();
     }
 }
