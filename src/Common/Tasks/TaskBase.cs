@@ -50,6 +50,8 @@ public abstract class TaskBase : MarshalByRefObject, ITask
         {
             using (PreventIdle ? OSUtils.PreventIdle(Name) : null)
                 Execute();
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
         #region Error handling
         catch (OperationCanceledException)
@@ -57,21 +59,19 @@ public abstract class TaskBase : MarshalByRefObject, ITask
             State = TaskState.Canceled;
             throw;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            State = TaskState.IOError;
-            throw;
-        }
         catch (WebException)
         {
             State = TaskState.WebError;
             throw;
         }
+        catch // Always report a final state, even for unexpected exceptions
+        {
+            State = TaskState.IOError;
+            throw;
+        }
         #endregion
 
         State = TaskState.Complete;
-
-        cancellationToken.ThrowIfCancellationRequested();
     }
 
     #region Progress
@@ -126,7 +126,7 @@ public abstract class TaskBase : MarshalByRefObject, ITask
     /// <see cref="State"/> is automatically set
     /// to <see cref="TaskState.Started"/> before calling this method,
     /// to <see cref="TaskState.Complete"/> after a successful exit and
-    /// to an appropriate error state in case on an exception.
+    /// to <see cref="TaskState.Canceled"/>, <see cref="TaskState.WebError"/> or <see cref="TaskState.IOError"/> (for all other exceptions) in case of an exception.
     /// You can set additional <see cref="TaskState"/>s during execution.
     /// </remarks>
     /// <exception cref="OperationCanceledException">The operation was canceled.</exception>

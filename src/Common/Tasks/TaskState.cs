@@ -27,7 +27,7 @@ public enum TaskState
     /// <summary>An error occurred during the task.</summary>
     WebError,
 
-    /// <summary>An error occurred while writing the file.</summary>
+    /// <summary>An error occurred while writing the file or any other non-web error occurred during the task.</summary>
     IOError,
 
     /// <summary>The task was canceled by the user before completion.</summary>
