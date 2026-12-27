@@ -389,6 +389,18 @@ public class ProcessUtilsTest
     public void TestToCommandLinePosix(string executable, string args, string commandLine)
         => ProcessUtils.ToCommandLinePosix(new(executable, args)).Should().Be(commandLine);
 
+#if NET
+    [Theory]
+    [InlineData(new[] {"--flag", "a b"}, "app --flag \"a b\"")]
+    [InlineData(new[] {""}, "app \"\"")]
+    public void TestToCommandLineArgumentList(string[] args, string commandLine)
+    {
+        var startInfo = new ProcessStartInfo("app", args);
+        startInfo.ToCommandLine().Should().Be(commandLine);
+        ProcessUtils.ToCommandLinePosix(startInfo).Should().Be(commandLine);
+    }
+#endif
+
     [Fact]
     public void TestFromCommandLine()
     {

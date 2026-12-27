@@ -104,7 +104,7 @@ partial class ProcessUtils
         /// <summary>
         /// Gets the individual arguments of a <see cref="ProcessStartInfo"/>.
         /// </summary>
-        private static string[] GetArguments(ProcessStartInfo startInfo)
+        internal static string[] GetArguments(ProcessStartInfo startInfo)
         {
 #if NET
             if (startInfo.ArgumentList.Count != 0) return startInfo.ArgumentList.ToArray();

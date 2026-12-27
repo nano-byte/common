@@ -166,9 +166,13 @@ public static partial class ProcessUtils
             if (startInfo == null) throw new ArgumentNullException(nameof(startInfo));
             #endregion
 
-            return WindowsUtils.IsWindows
-                ? $"{startInfo.FileName.EscapeArgument()} {startInfo.Arguments}"
-                : ToCommandLinePosix(startInfo);
+            if (!WindowsUtils.IsWindows) return ToCommandLinePosix(startInfo);
+
+            string arguments = startInfo.Arguments;
+#if NET
+            if (startInfo.ArgumentList.Count != 0) arguments = startInfo.ArgumentList.JoinEscapeArguments();
+#endif
+            return $"{startInfo.FileName.EscapeArgument()} {arguments}";
         }
 
         /// <summary>
@@ -623,7 +627,7 @@ public static partial class ProcessUtils
     /// </summary>
     [Pure]
     internal static string ToCommandLinePosix(ProcessStartInfo startInfo)
-        => SplitStartInfoArguments(startInfo.Arguments).Prepend(startInfo.FileName).JoinEscapeArgumentsPosix();
+        => Elevation.GetArguments(startInfo).Prepend(startInfo.FileName).JoinEscapeArgumentsPosix();
 
     /// <summary>
     /// Converts a command-line into a start info using the rules of the current platform.
