@@ -18,6 +18,8 @@ public sealed class AsyncFormWrapper<T> : IDisposable
 {
     private readonly Lazy<T> _form;
 
+    private readonly ApplicationContext _context = new();
+
     /// <summary>
     /// Creates a new asynchronous form wrapper.
     /// </summary>
@@ -38,6 +40,7 @@ public sealed class AsyncFormWrapper<T> : IDisposable
                 {
                     var form = init();
                     _ = form.Handle; // Force creation of handle without showing the form
+                    form.Disposed += delegate { _context.ExitThread(); };
                     formSource.SetResult(form);
                 }
                 catch (Exception e)
@@ -47,7 +50,7 @@ public sealed class AsyncFormWrapper<T> : IDisposable
                 }
 
                 // Run message loop (will take ownership of the form)
-                Application.Run();
+                Application.Run(_context);
             }, $"AsyncFormWrapper: {typeof(T).Name}");
 
             try
@@ -167,6 +170,7 @@ public sealed class AsyncFormWrapper<T> : IDisposable
         catch (Exception ex) when (ex is InvalidOperationException or InvalidAsynchronousStateException)
         {
             Log.Debug($"Close request for {typeof(T).Name} ignored because it was already closed");
+            _context.ExitThread(); // Form.ShowDialog() destroys the handle without disposing the form
         }
 #if NETFRAMEWORK
         catch (RemotingException ex)
