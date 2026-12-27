@@ -1,6 +1,8 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using NanoByte.Common.Native;
+
 namespace NanoByte.Common.Storage;
 
 /// <summary>
@@ -71,7 +73,10 @@ public class CopyDirectory(
         }
 
         if (hardlinkTarget != null)
+        {
+            if (Overwrite) DeleteFileOrLink(destinationFile.FullName);
             FileUtils.CreateHardlink(destinationFile.FullName, PathInDestination(hardlinkTarget));
+        }
         else
         {
             if (!FollowSymlinks && file.IsSymlink(out string? symlinkTarget))
@@ -105,8 +110,21 @@ public class CopyDirectory(
     /// <exception cref="UnauthorizedAccessException">Write access to the <paramref name="linkPath"/> is not permitted.</exception>
     private void CreateSymlink([Localizable(false)] string linkPath, [Localizable(false)] string linkTarget, bool? directory = null)
     {
-        if (File.Exists(linkPath) && Overwrite) File.Delete(linkPath);
+        if (Overwrite) DeleteFileOrLink(linkPath);
         FileUtils.CreateSymlink(linkPath, linkTarget, directory);
+    }
+
+    /// <summary>
+    /// Deletes a file, symlink or junction without touching the target of links. Does nothing for missing files.
+    /// </summary>
+    /// <exception cref="IOException">A problem occurred while deleting the file.</exception>
+    /// <exception cref="UnauthorizedAccessException">Write access to the <paramref name="path"/> is not permitted or it is an actual directory.</exception>
+    private static void DeleteFileOrLink([Localizable(false)] string path)
+    {
+        if (WindowsUtils.IsWindowsNT && Directory.Exists(path) && new DirectoryInfo(path).IsDirectoryLink())
+            Directory.Delete(path, recursive: false);
+        else
+            File.Delete(path);
     }
 
     private string PathInDestination(FileSystemInfo element)

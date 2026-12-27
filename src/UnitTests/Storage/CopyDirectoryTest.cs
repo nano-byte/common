@@ -206,6 +206,78 @@ public class CopyDirectoryTest
         }
     }
 
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> with <see cref="CopyDirectory.Overwrite"/> can replace existing hardlinks.
+    /// </summary>
+    [Fact]
+    public void OverwriteHardlinks()
+    {
+        using var source = CreateTestDir();
+        FileUtils.CreateHardlink(
+            sourcePath: Path.Combine(source, "hardlink"),
+            targetPath: Path.Combine(source, "subdir", "file"));
+
+        using var destination = new TemporaryDirectory("unit-tests");
+
+        for (int i = 0; i < 2; i++)
+        {
+            new CopyDirectory(source, destination) {Overwrite = true}.Run(TestContext.Current.CancellationToken);
+
+            FileUtils.AreHardlinked(
+                          Path.Combine(destination, "hardlink"),
+                          Path.Combine(destination, "subdir", "file"))
+                     .Should().BeTrue();
+            File.ReadAllText(Path.Combine(destination, "hardlink")).Should().Be("A");
+        }
+    }
+
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> with <see cref="CopyDirectory.Overwrite"/> can replace existing symlinks without touching their targets.
+    /// </summary>
+    [Fact]
+    public void OverwriteSymlinks()
+    {
+        using var outside = CreateTestDir();
+        using var source = CreateTestDir();
+        CreateSymlinkOrSkip(Path.Combine(source, "dir-symlink"), outside);
+        CreateSymlinkOrSkip(Path.Combine(source, "file-symlink"), Path.Combine(outside, "subdir", "file"));
+        CreateSymlinkOrSkip(Path.Combine(source, "dangling-symlink"), "missing");
+
+        using var destination = new TemporaryDirectory("unit-tests");
+
+        for (int i = 0; i < 2; i++)
+        {
+            new CopyDirectory(source, destination) {Overwrite = true}.Run(TestContext.Current.CancellationToken);
+
+            FileUtils.IsSymlink(Path.Combine(destination, "dir-symlink"), out string? target).Should().BeTrue();
+            target.Should().Be(outside);
+            FileUtils.IsSymlink(Path.Combine(destination, "file-symlink"), out target).Should().BeTrue();
+            target.Should().Be(Path.Combine(outside, "subdir", "file"));
+            FileUtils.IsSymlink(Path.Combine(destination, "dangling-symlink"), out target).Should().BeTrue();
+            target.Should().Be("missing");
+            File.ReadAllText(Path.Combine(outside, "subdir", "file")).Should().Be("A");
+        }
+    }
+
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> with <see cref="CopyDirectory.Overwrite"/> does not replace an entire directory with a link.
+    /// </summary>
+    [Fact]
+    public void OverwriteDirectoryWithLink()
+    {
+        using var source = CreateTestDir();
+        CreateSymlinkOrSkip(Path.Combine(source, "link"), "subdir");
+
+        using var destination = new TemporaryDirectory("unit-tests");
+        Directory.CreateDirectory(Path.Combine(destination, "link"));
+        File.WriteAllText(Path.Combine(destination, "link", "other"), "B");
+
+        new CopyDirectory(source, destination) {Overwrite = true}
+           .Invoking(x => x.Run(TestContext.Current.CancellationToken))
+           .Should().Throw<Exception>().Which.Should().Match(x => x is IOException || x is UnauthorizedAccessException);
+        File.ReadAllText(Path.Combine(destination, "link", "other")).Should().Be("B");
+    }
+
     [MustDisposeResource]
     internal static TemporaryDirectory CreateTestDir()
     {
