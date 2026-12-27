@@ -67,6 +67,8 @@ public sealed class RtfBuilder
             builder.Append((int)color + 1);
             builder.Append(" ");
             builder.Append(text.Replace(@"\", @"\\")
+                               .Replace("{", @"\{")
+                               .Replace("}", @"\}")
                                .Replace(Environment.NewLine, "\\par\n")
                                .Replace("\n", "\\par\n"));
             builder.Append("\\par\\par\n");
