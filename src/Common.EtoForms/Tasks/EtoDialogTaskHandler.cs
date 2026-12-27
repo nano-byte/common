@@ -1,6 +1,8 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using NanoByte.Common.Threading;
+
 namespace NanoByte.Common.Tasks;
 
 /// <summary>
@@ -21,7 +23,7 @@ public class EtoDialogTaskHandler(Control? owner = null) : EtoTaskHandlerBase
         Log.Info(task.Name);
 
         Exception? ex = null;
-        Application.Instance.Invoke(() =>
+        Application.Instance.InvokeRethrow(() =>
         {
             using var dialog = new TaskRunDialog(task, GetCredentialProvider, CancellationTokenSource);
             if (owner == null) dialog.ShowModal();
@@ -42,7 +44,7 @@ public class EtoDialogTaskHandler(Control? owner = null) : EtoTaskHandlerBase
         var severity = defaultAnswer ? MsgSeverity.Info : MsgSeverity.Warn;
 
         Log.Debug($"Question: {question}");
-        switch (Application.Instance.Invoke(() => Msg.YesNoCancel(owner, question, severity)))
+        switch (Application.Instance.InvokeRethrow(() => Msg.YesNoCancel(owner, question, severity)))
         {
             case DialogResult.Yes:
                 Log.Debug("Answer: Yes");
@@ -64,7 +66,7 @@ public class EtoDialogTaskHandler(Control? owner = null) : EtoTaskHandlerBase
         if (message == null) throw new ArgumentNullException(nameof(message));
         #endregion
 
-        Application.Instance.Invoke(() => OutputBox.Show(owner, title, message.TrimEnd(Environment.NewLine.ToCharArray())));
+        Application.Instance.InvokeRethrow(() => OutputBox.Show(owner, title, message.TrimEnd(Environment.NewLine.ToCharArray())));
     }
 
     /// <inheritdoc/>
@@ -75,7 +77,7 @@ public class EtoDialogTaskHandler(Control? owner = null) : EtoTaskHandlerBase
         if (data == null) throw new ArgumentNullException(nameof(data));
         #endregion
 
-        Application.Instance.Invoke(() => OutputGridBox.Show(owner, title, data));
+        Application.Instance.InvokeRethrow(() => OutputGridBox.Show(owner, title, data));
     }
 
     /// <inheritdoc/>
@@ -86,7 +88,7 @@ public class EtoDialogTaskHandler(Control? owner = null) : EtoTaskHandlerBase
         if (data == null) throw new ArgumentNullException(nameof(data));
         #endregion
 
-        Application.Instance.Invoke(() => OutputTreeBox.Show(owner, title, data));
+        Application.Instance.InvokeRethrow(() => OutputTreeBox.Show(owner, title, data));
     }
 
     /// <inheritdoc/>
@@ -96,6 +98,6 @@ public class EtoDialogTaskHandler(Control? owner = null) : EtoTaskHandlerBase
         if (exception == null) throw new ArgumentNullException(nameof(exception));
         #endregion
 
-        Application.Instance.Invoke(() => ErrorBox.Show(owner, exception, LogRichText));
+        Application.Instance.InvokeRethrow(() => ErrorBox.Show(owner, exception, LogRichText));
     }
 }

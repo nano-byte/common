@@ -2,6 +2,7 @@
 // Licensed under the MIT License
 
 using System.Net;
+using NanoByte.Common.Threading;
 
 namespace NanoByte.Common.Net;
 
@@ -39,7 +40,7 @@ public class EtoCredentialProvider(Control? owner = null, bool offerRemember = f
 
         lock (_lock)
         {
-            return Application.Instance.Invoke(() => Show(owner, target, previousIncorrect, offerRemember))
+            return Application.Instance.InvokeRethrow(() => Show(owner, target, previousIncorrect, offerRemember))
                 ?? throw new OperationCanceledException();
         }
     }

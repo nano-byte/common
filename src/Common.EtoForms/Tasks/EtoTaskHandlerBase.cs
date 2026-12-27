@@ -3,6 +3,7 @@
 
 using NanoByte.Common.Native;
 using NanoByte.Common.Net;
+using NanoByte.Common.Threading;
 
 namespace NanoByte.Common.Tasks;
 
@@ -53,7 +54,7 @@ public abstract class EtoTaskHandlerBase : TaskHandlerBase
         // Treat questions that default to "Yes" as less severe than those that default to "No"
         var severity = defaultAnswer ? MsgSeverity.Info : MsgSeverity.Warn;
 
-        switch (Application.Instance.Invoke(() => Msg.YesNoCancel(null, question, severity)))
+        switch (Application.Instance.InvokeRethrow(() => Msg.YesNoCancel(null, question, severity)))
         {
             case DialogResult.Yes:
                 Log.Debug("Answer: Yes");
@@ -75,7 +76,7 @@ public abstract class EtoTaskHandlerBase : TaskHandlerBase
         if (message == null) throw new ArgumentNullException(nameof(message));
         #endregion
 
-        Application.Instance.Invoke(() => OutputBox.Show(null, title, message));
+        Application.Instance.InvokeRethrow(() => OutputBox.Show(null, title, message));
     }
 
     /// <inheritdoc/>
@@ -86,7 +87,7 @@ public abstract class EtoTaskHandlerBase : TaskHandlerBase
         if (data == null) throw new ArgumentNullException(nameof(data));
         #endregion
 
-        Application.Instance.Invoke(() => OutputGridBox.Show(null, title, data));
+        Application.Instance.InvokeRethrow(() => OutputGridBox.Show(null, title, data));
     }
 
     /// <inheritdoc/>
@@ -97,7 +98,7 @@ public abstract class EtoTaskHandlerBase : TaskHandlerBase
         if (data == null) throw new ArgumentNullException(nameof(data));
         #endregion
 
-        Application.Instance.Invoke(() => OutputTreeBox.Show(null, title, data));
+        Application.Instance.InvokeRethrow(() => OutputTreeBox.Show(null, title, data));
     }
 
     /// <inheritdoc/>
@@ -110,6 +111,6 @@ public abstract class EtoTaskHandlerBase : TaskHandlerBase
         if (Verbosity == Verbosity.Batch)
             Log.Error(exception);
         else
-            Application.Instance.Invoke(() => ErrorBox.Show(null, exception, LogRichText));
+            Application.Instance.InvokeRethrow(() => ErrorBox.Show(null, exception, LogRichText));
     }
 }

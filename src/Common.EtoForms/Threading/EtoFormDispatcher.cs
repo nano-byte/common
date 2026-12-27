@@ -27,7 +27,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
         if (init == null) throw new ArgumentNullException(nameof(init));
         #endregion
 
-        _form = new(() => Application.Instance.Invoke(() =>
+        _form = new(() => Application.Instance.InvokeRethrow(() =>
         {
             var form = init();
             form.Closed += delegate { _closed = true; };
@@ -50,7 +50,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            Application.Instance.Invoke(() => action(_form.Value));
+            Application.Instance.InvokeRethrow(() => action(_form.Value));
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
@@ -78,7 +78,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            return Application.Instance.Invoke(() => action(_form.Value));
+            return Application.Instance.InvokeRethrow(() => action(_form.Value));
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
@@ -150,7 +150,7 @@ public sealed class EtoFormDispatcher<T> : IDisposable
 
         try
         {
-            Application.Instance.Invoke(() => _form.Value.Close());
+            Application.Instance.InvokeRethrow(() => _form.Value.Close());
         }
         #region Error handling
         catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
