@@ -37,10 +37,18 @@ public sealed class SeekBufferStream(Stream underlyingStream, int bufferSize = S
     /// <inheritdoc/>
     public override bool CanSeek => true;
 
-    /// <inheritdoc/>
-    public override long Position { get; set; }
+    private long _position;
 
     /// <inheritdoc/>
+    /// <exception cref="IOException">The value is negative.</exception>
+    public override long Position
+    {
+        get => _position;
+        set => _position = value >= 0 ? value : throw new IOException("Cannot seek to before the beginning of the stream.");
+    }
+
+    /// <inheritdoc/>
+    /// <exception cref="IOException">The resulting position is negative.</exception>
     public override long Seek(long offset, SeekOrigin origin)
         => origin switch
         {
@@ -127,16 +135,17 @@ public sealed class SeekBufferStream(Stream underlyingStream, int bufferSize = S
     /// <exception cref="IOException">Tried to read data outside of the buffered range.</exception>
     private bool TryReadFromBuffer(Span<byte> output, out int read)
     {
-        long longDiff = Position - _underlyingPosition;
-        if (-longDiff > _buffer.Length)
-            throw new IOException(string.Format(Resources.SeekOffsetTooLarge, Position, longDiff, _underlyingPosition, _buffer.Length));
-        int diff = (int)longDiff;
+        long diff = Position - _underlyingPosition;
+        if (-diff > _buffer.Length)
+            throw new IOException(string.Format(Resources.SeekOffsetTooLarge, Position, diff, _underlyingPosition, _buffer.Length));
 
         switch (diff)
         {
             case > 0: // Seek forwards by performing read on underlying stream
-                Position -= diff;
-                this.Read(diff);
+                Position = _underlyingPosition;
+                const int chunkSize = 81920;
+                for (; diff > 0; diff -= chunkSize)
+                    this.Read((int)Math.Min(diff, chunkSize));
                 read = 0;
                 return false;
 
@@ -145,7 +154,7 @@ public sealed class SeekBufferStream(Stream underlyingStream, int bufferSize = S
                 return false;
 
             case < 0: // Seek backwards relative to underlying stream
-                int startIndex = (_nextWriteIndex + diff).Modulo(_buffer.Length);
+                int startIndex = (_nextWriteIndex + (int)diff).Modulo(_buffer.Length);
                 var data = startIndex < _nextWriteIndex
                     ? _buffer.Span[startIndex.._nextWriteIndex]
                     : _buffer.Span[startIndex..];
