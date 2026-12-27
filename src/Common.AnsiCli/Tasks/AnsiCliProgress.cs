@@ -31,8 +31,7 @@ public class AnsiCliProgress(ProgressTask progressTask) : MarshalByRefObject, IP
                 break;
 
             case TaskState.WebError or TaskState.IOError or TaskState.Canceled:
-                progressTask.IsIndeterminate = true;
-                progressTask.Description = $"[red]{value.State}[/]: {Markup.Remove(progressTask.Description).TrimOverflow(maxLength: AnsiCli.Error.Profile.Width - 32).EscapeMarkup()}";
+                progressTask.StopTask(); // Hides the progress bar
                 break;
         }
     }

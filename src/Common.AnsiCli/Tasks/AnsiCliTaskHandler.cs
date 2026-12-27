@@ -56,11 +56,18 @@ public class AnsiCliTaskHandler : CliTaskHandler
                 _progressContext ??= new();
                 progress = _progressContext.Add(task.Name);
             }
-            task.Run(CancellationToken, CredentialProvider, progress);
-            lock (_progressContextLock)
+
+            try
             {
-                if (_progressContext is {IsFinished: true})
-                    RemoveProgressBar();
+                task.Run(CancellationToken, CredentialProvider, progress);
+            }
+            finally
+            {
+                lock (_progressContextLock)
+                {
+                    if (_progressContext is {IsFinished: true})
+                        RemoveProgressBar();
+                }
             }
         }
         else
@@ -109,6 +116,7 @@ public class AnsiCliTaskHandler : CliTaskHandler
             return;
         }
 
+        RemoveProgressBar();
         AnsiConsole.Write(AnsiCli.Title(title));
         if (message.EndsWith("\n")) AnsiConsole.Write(message);
         else AnsiConsole.WriteLine(message);
@@ -128,6 +136,7 @@ public class AnsiCliTaskHandler : CliTaskHandler
             return;
         }
 
+        RemoveProgressBar();
         AnsiConsole.Write(AnsiCli.Title(title));
         if (typeof(T) == typeof(string) || typeof(Uri).IsAssignableFrom(typeof(T)))
         {
@@ -152,6 +161,7 @@ public class AnsiCliTaskHandler : CliTaskHandler
             return;
         }
 
+        RemoveProgressBar();
         AnsiConsole.Write(AnsiCli.Title(title));
         AnsiConsole.Write(AnsiCli.Tree(data));
     }
