@@ -151,4 +151,92 @@ public class LocationsTest
         path.Should().Be(Path.GetFullPath(Path.Combine(Locations.UserDataDir, "test-app", "subdir", "test-data")));
         Directory.Exists(Path.GetDirectoryName(path)).Should().BeTrue();
     }
+
+    [Fact]
+    public void SystemDirsIgnoreEmptyAndRelativeEntries()
+    {
+        using var tempDir = new TemporaryDirectory("locations-test");
+        string dir1 = Path.Combine(tempDir, "1"), dir2 = Path.Combine(tempDir, "2");
+        string value = StringUtils.Join(Path.PathSeparator.ToString(), ["", dir1, "", "relative", "." + Path.DirectorySeparatorChar + "relative", dir2, ""]);
+
+        using (new EnvironmentVariable("XDG_CONFIG_DIRS", value))
+            Locations.SystemConfigDirs.Should().Be(dir1 + Path.PathSeparator + dir2);
+        using (new EnvironmentVariable("XDG_DATA_DIRS", value))
+            Locations.SystemDataDirs.Should().Be(dir1 + Path.PathSeparator + dir2);
+    }
+
+    [Fact]
+    public void SystemDirsFallBackToDefault()
+    {
+        string defaultConfigDirs, defaultDataDirs;
+        using (new EnvironmentVariable("XDG_CONFIG_DIRS", null))
+            defaultConfigDirs = Locations.SystemConfigDirs;
+        using (new EnvironmentVariable("XDG_DATA_DIRS", null))
+            defaultDataDirs = Locations.SystemDataDirs;
+
+        string value = Path.PathSeparator + "relative" + Path.PathSeparator;
+        using (new EnvironmentVariable("XDG_CONFIG_DIRS", value))
+            Locations.SystemConfigDirs.Should().Be(defaultConfigDirs);
+        using (new EnvironmentVariable("XDG_DATA_DIRS", value))
+            Locations.SystemDataDirs.Should().Be(defaultDataDirs);
+    }
+
+    [Fact]
+    public void GetLoadPathsIgnoreEmptySystemDirs()
+    {
+        // An empty entry would cause this to be resolved relative to the current working directory
+        string appName = "locations-test-" + Path.GetRandomFileName();
+        string workingDirFile = Path.GetFullPath(Path.Combine(appName, "file"));
+
+        using var tempDir = new TemporaryDirectory("locations-test");
+        string systemDir = Path.Combine(tempDir, "system"), systemFile = Path.Combine(systemDir, appName, "file");
+        try
+        {
+            foreach (string path in new[] {workingDirFile, systemFile})
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "test");
+            }
+
+            using (new EnvironmentVariable("XDG_CONFIG_DIRS", systemDir + Path.PathSeparator))
+                Locations.GetLoadConfigPaths(appName, isFile: true, "file").Should().Equal(systemFile);
+            using (new EnvironmentVariable("XDG_DATA_DIRS", systemDir + Path.PathSeparator))
+                Locations.GetLoadDataPaths(appName, isFile: true, "file").Should().Equal(systemFile);
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(workingDirFile)!, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GetSaveSystemConfigPathIgnoresEmptySystemDirs()
+    {
+        using var tempDir = new TemporaryDirectory("locations-test");
+        Directory.CreateDirectory(Path.Combine(tempDir, "test-app")); // Creating missing machine-wide directories requires admin rights on Windows
+
+        using (new EnvironmentVariable("XDG_CONFIG_DIRS", tempDir + Path.PathSeparator.ToString()))
+        {
+            Locations.GetSaveSystemConfigPath("test-app", isFile: true, "file")
+                     .Should().Be(Path.Combine(tempDir, "test-app", "file"));
+        }
+    }
+
+    /// <summary>
+    /// Temporarily sets an environment variable for the current process.
+    /// </summary>
+    private sealed class EnvironmentVariable : IDisposable
+    {
+        private readonly string _name;
+        private readonly string? _previousValue;
+
+        public EnvironmentVariable(string name, string? value)
+        {
+            _name = name;
+            _previousValue = Environment.GetEnvironmentVariable(name);
+            Environment.SetEnvironmentVariable(name, value);
+        }
+
+        public void Dispose() => Environment.SetEnvironmentVariable(_name, _previousValue);
+    }
 }

@@ -48,8 +48,8 @@ partial class Locations
     /// The directories to store machine-wide settings.
     /// </summary>
     /// <returns>Directories separated by <see cref="Path.PathSeparator"/> sorted by decreasing importance.</returns>
-    /// <remarks>On Windows this is <c>CommonApplicationData</c>, on Linux it usually is <c>/etc/xdg</c>.</remarks>
-    public static string SystemConfigDirs => GetDir(
+    /// <remarks>On Windows this is <c>CommonApplicationData</c>, on Linux it usually is <c>/etc/xdg</c>. Ignores empty and relative entries in the environment variable <c>XDG_CONFIG_DIRS</c>.</remarks>
+    public static string SystemConfigDirs => GetDirs(
         envVar: "XDG_CONFIG_DIRS",
         posixPath: "/etc/xdg",
         windowsFolder: CommonApplicationData);
@@ -58,8 +58,8 @@ partial class Locations
     /// The directories to store machine-wide data files (should not roam across different machines).
     /// </summary>
     /// <returns>Directories separated by <see cref="Path.PathSeparator"/> sorted by decreasing importance.</returns>
-    /// <remarks>On Windows this is <c>CommonApplicationData</c>, on Linux it usually is <c>/usr/local/share:/usr/share</c>.</remarks>
-    public static string SystemDataDirs => GetDir(
+    /// <remarks>On Windows this is <c>CommonApplicationData</c>, on Linux it usually is <c>/usr/local/share:/usr/share</c>. Ignores empty and relative entries in the environment variable <c>XDG_DATA_DIRS</c>.</remarks>
+    public static string SystemDataDirs => GetDirs(
         envVar: "XDG_DATA_DIRS",
         posixPath: "/usr/local/share" + PathSeparator + "/usr/share",
         windowsFolder: CommonApplicationData);
@@ -99,6 +99,22 @@ partial class Locations
     private static string GetDir(string envVar, string posixPath, Environment.SpecialFolder windowsFolder)
         => Environment.GetEnvironmentVariable(envVar).EmptyAsNull()
         ?? GetDir(posixPath, windowsFolder);
+
+    private static string GetDirs(string envVar, string posixPath, Environment.SpecialFolder windowsFolder)
+        => StringUtils.Join(PathSeparator.ToString(), (Environment.GetEnvironmentVariable(envVar) ?? "").Split(PathSeparator).Where(IsFullyQualified)).EmptyAsNull()
+        ?? GetDir(posixPath, windowsFolder);
+
+    /// <summary>
+    /// Determines whether a path is independent of the current working directory and drive.
+    /// </summary>
+    private static bool IsFullyQualified(string path)
+#if NET
+        => IsPathFullyQualified(path);
+#else
+        => WindowsUtils.IsWindows
+            ? path is [_, ':', '\\' or '/', ..] or ['\\' or '/', '\\' or '/', ..]
+            : path is ['/', ..];
+#endif
 
     private static string GetDir(string posixPath, Environment.SpecialFolder windowsFolder)
     {
