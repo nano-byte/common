@@ -1,6 +1,7 @@
 ﻿// Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using System.Diagnostics.CodeAnalysis;
 using NanoByte.Common.Native;
 
 namespace NanoByte.Common.Storage;
@@ -85,6 +86,67 @@ public class AtomicWriteTest
             using (new AtomicRead(filePath))
             {}
         }
+    }
+
+#if NET
+    [Theory]
+    [InlineData("600"), InlineData("664"), InlineData("750"), InlineData("444")]
+    [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "Skipped on other platforms")]
+    public void TestAtomicWriteKeepsUnixPermissions(string mode)
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, "Can only test POSIX permissions on Unixoid systems");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string filePath = Path.Combine(tempDir, "file");
+        var unixMode = (UnixFileMode)Convert.ToInt32(mode, 8);
+        File.WriteAllText(filePath, "old");
+        File.SetUnixFileMode(filePath, unixMode);
+
+        using (var atomic = new AtomicWrite(filePath))
+        {
+            File.WriteAllText(atomic.WritePath, "new");
+            atomic.Commit();
+        }
+
+        File.ReadAllText(filePath).Should().Be("new");
+        File.GetUnixFileMode(filePath).Should().Be(unixMode);
+        Directory.GetFileSystemEntries(tempDir).Should().Equal(filePath);
+    }
+
+    [Fact]
+    [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility", Justification = "Skipped on other platforms")]
+    public void TestAtomicWriteKeepsExplicitlySetUnixPermissions()
+    {
+        Assert.SkipUnless(UnixUtils.IsUnix, "Can only test POSIX permissions on Unixoid systems");
+
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string filePath = Path.Combine(tempDir, "file");
+        File.WriteAllText(filePath, "old");
+        File.SetUnixFileMode(filePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        using (var atomic = new AtomicWrite(filePath))
+        {
+            File.WriteAllText(atomic.WritePath, "new");
+            FileUtils.SetExecutable(atomic.WritePath, true);
+            atomic.Commit();
+        }
+
+        FileUtils.IsExecutable(filePath).Should().BeTrue();
+    }
+#endif
+
+    [Fact]
+    public void TestAtomicWriteCommitWithoutWriting()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string filePath = Path.Combine(tempDir, "file");
+        File.WriteAllText(filePath, "old");
+
+        using (var atomic = new AtomicWrite(filePath))
+            atomic.Commit();
+
+        File.ReadAllText(filePath).Should().Be("old");
+        Directory.GetFileSystemEntries(tempDir).Should().Equal(filePath);
     }
 
     [Theory]
