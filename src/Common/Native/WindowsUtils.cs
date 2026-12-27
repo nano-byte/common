@@ -354,7 +354,10 @@ public static class WindowsUtils
     /// Reads the entire contents of a file using the Win32 API.
     /// </summary>
     /// <param name="path">The path of the file to read.</param>
-    /// <returns>The contents of the file as a byte array; <c>null</c> if there was a problem reading the file.</returns>
+    /// <returns>The contents of the file as a byte array; <c>null</c> if the file does not exist or the file system does not support this kind of path (e.g., NTFS Alternate Data Streams).</returns>
+    /// <exception cref="IOException">There was an IO problem reading the file.</exception>
+    /// <exception cref="UnauthorizedAccessException">Read access to the file was denied.</exception>
+    /// <exception cref="Win32Exception">There was a problem reading the file (e.g., it is locked by another process).</exception>
     /// <exception cref="PlatformNotSupportedException">This method is called on a platform other than Windows.</exception>
     /// <remarks>This method works like <see cref="File.ReadAllBytes"/>, but bypasses .NET's file path validation logic.</remarks>
     public static byte[]? ReadAllBytes([Localizable(false)] string path)
@@ -365,13 +368,25 @@ public static class WindowsUtils
 
         if (!IsWindows) throw new PlatformNotSupportedException(Resources.OnlyAvailableOnWindows);
 
-        using var handle = PInvoke.CreateFile(path, (uint)FILE_ACCESS_RIGHTS.FILE_READ_DATA, FILE_SHARE_MODE.FILE_SHARE_READ, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES.FILE_ATTRIBUTE_NORMAL);
-        if (handle.IsInvalid) return null;
+        // Share delete access to support reading streams of files that are deleted on close
+        using var handle = PInvoke.CreateFile(path, (uint)FILE_ACCESS_RIGHTS.FILE_READ_DATA, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_DELETE, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES.FILE_ATTRIBUTE_NORMAL);
+        if (handle.IsInvalid)
+        {
+            int error = Marshal.GetLastWin32Error();
+            return (WIN32_ERROR)error switch
+            {
+                WIN32_ERROR.ERROR_FILE_NOT_FOUND or WIN32_ERROR.ERROR_PATH_NOT_FOUND => null,
+                WIN32_ERROR.ERROR_INVALID_NAME or WIN32_ERROR.ERROR_INVALID_FUNCTION or WIN32_ERROR.ERROR_NOT_SUPPORTED => null, // File system does not support streams
+                _ => throw BuildException(error)
+            };
+        }
 
         uint size = PInvoke.GetFileSize(handle);
         byte[] buffer = new byte[size];
         var lpOverlapped = new NativeOverlapped();
-        return PInvoke.ReadFile(handle, buffer, out _, ref lpOverlapped) ? buffer : null;
+        return PInvoke.ReadFile(handle, buffer, out _, ref lpOverlapped)
+            ? buffer
+            : throw BuildException(Marshal.GetLastWin32Error());
     }
 
     /// <summary>

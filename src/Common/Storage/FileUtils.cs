@@ -1088,9 +1088,10 @@ public static class FileUtils
     /// </summary>
     /// <param name="path">The path of the file the Alternate Data Stream is associated with.</param>
     /// <param name="name">The name of the metadata stream.</param>
-    /// <returns>The contents of the metadata stream; <c>null</c> if the file exists but the stream specified by <paramref name="name"/> does not.</returns>
+    /// <returns>The contents of the metadata stream; <c>null</c> if the file exists but the stream specified by <paramref name="name"/> does not or if the file system does not support metadata streams.</returns>
     /// <exception cref="FileNotFoundException">The file specified by <paramref name="path"/> does not exist.</exception>
-    /// <exception cref="IOException">There was a problem reading the metadata stream.</exception>
+    /// <exception cref="IOException">There was a problem reading the metadata stream (e.g., it is locked by another process).</exception>
+    /// <exception cref="UnauthorizedAccessException">You have insufficient rights to read the metadata.</exception>
     /// <exception cref="PlatformNotSupportedException">The current operating system provides no method for storing extended metadata.</exception>
     public static byte[]? ReadExtendedMetadata([Localizable(false)] string path, [Localizable(false)] string name)
     {
@@ -1101,7 +1102,20 @@ public static class FileUtils
 
         if (!File.Exists(path)) throw new FileNotFoundException(string.Format(Resources.FileNotFound, path), path);
 
-        if (WindowsUtils.IsWindowsNT) return WindowsUtils.ReadAllBytes($"{path}:{name}");
+        if (WindowsUtils.IsWindowsNT)
+        {
+            try
+            {
+                return WindowsUtils.ReadAllBytes($"{path}:{name}");
+            }
+            #region Error handling
+            catch (Win32Exception ex)
+            {
+                // Wrap exception since only certain exception types are allowed
+                throw new IOException(ex.Message, ex);
+            }
+            #endregion
+        }
         else if (UnixUtils.IsUnix) return UnixUtils.GetXattr(path, $"user.{name}");
         else throw new PlatformNotSupportedException();
     }

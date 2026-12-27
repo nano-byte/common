@@ -1,6 +1,7 @@
 // Copyright Bastian Eicher
 // Licensed under the MIT License
 
+using System.Runtime.Versioning;
 using System.Text;
 using NanoByte.Common.Native;
 
@@ -319,4 +320,34 @@ public class FileUtilsTest
         FileUtils.AreHardlinked("/proc", "/sys").Should().BeFalse(because: "inodes are only unique per device");
         FileUtils.AreHardlinked("/proc", "/proc").Should().BeTrue();
     }
+
+#if NET
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void TestReadExtendedMetadataExceptionOnLocked()
+    {
+        Assert.SkipUnless(WindowsUtils.IsWindowsNT, "NTFS Alternate Data Streams can only be locked on Windows");
+
+        using var tempFile = new TemporaryFile("unit-tests");
+        FileUtils.WriteExtendedMetadata(tempFile, "test-stream", [1, 2]);
+
+        using (new FileStream($"{tempFile}:test-stream", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Throws<IOException>(() => FileUtils.ReadExtendedMetadata(tempFile, "test-stream"));
+            FileUtils.ReadExtendedMetadata(tempFile, "other-stream").Should().BeNull();
+        }
+
+        FileUtils.ReadExtendedMetadata(tempFile, "test-stream").Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public void TestReadExtendedMetadataWhileFileInUse()
+    {
+        using var tempFile = new TemporaryFile("unit-tests");
+        FileUtils.WriteExtendedMetadata(tempFile, "test-stream", [1, 2]);
+
+        using (new FileStream(tempFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            FileUtils.ReadExtendedMetadata(tempFile, "test-stream").Should().Equal(1, 2);
+    }
+#endif
 }
