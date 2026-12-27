@@ -80,7 +80,15 @@ public class CommandManager<T>(T target, string? path = null) : ICommandManager<
 
         // Remove last command from the undo list, execute it and add it to the redo list
         var lastCommand = _undoStack.Pop();
-        lastCommand.Undo();
+        try
+        {
+            lastCommand.Undo();
+        }
+        catch
+        {
+            _undoStack.Push(lastCommand); // Allow retry
+            throw;
+        }
         _redoStack.Push(lastCommand);
 
         // Only enable the buttons that still have a use
@@ -97,7 +105,15 @@ public class CommandManager<T>(T target, string? path = null) : ICommandManager<
 
         // Remove last command from the redo list, execute it and add it to the undo list
         var lastCommand = _redoStack.Pop();
-        lastCommand.Execute();
+        try
+        {
+            lastCommand.Execute();
+        }
+        catch
+        {
+            _redoStack.Push(lastCommand); // Allow retry
+            throw;
+        }
         _undoStack.Push(lastCommand);
 
         // Only enable the buttons that still have a use
