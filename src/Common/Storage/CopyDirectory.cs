@@ -9,13 +9,17 @@ namespace NanoByte.Common.Storage;
 /// Copies the content of a directory to a new location preserving file timestamps, symlinks and hard links.
 /// </summary>
 /// <param name="sourcePath">The path of source directory. Must exist!</param>
-/// <param name="destinationPath">The path of the target directory.</param>
+/// <param name="destinationPath">The path of the target directory. Must not be the same as <paramref name="sourcePath"/>. May be a subdirectory of <paramref name="sourcePath"/>.</param>
+/// <exception cref="ArgumentException"><paramref name="sourcePath"/> and <paramref name="destinationPath"/> are equal.</exception>
 public class CopyDirectory(
     [Localizable(false)] string sourcePath,
     [Localizable(false)] string destinationPath)
     : ReadDirectoryBase(sourcePath)
 {
-    private readonly DirectoryInfo _destination = new(destinationPath == sourcePath
+    /// <summary>
+    /// The directory to copy to.
+    /// </summary>
+    private protected readonly DirectoryInfo Destination = new(Paths.AreEqual(sourcePath, destinationPath)
         ? throw new ArgumentException(Resources.SourceDestinationEqual)
         : destinationPath);
 
@@ -33,12 +37,12 @@ public class CopyDirectory(
     /// <inheritdoc />
     protected override void Execute()
     {
-        if (_destination.Exists)
+        if (Destination.Exists)
         { // Fail if overwrite is off but the target directory already exists and contains elements
-            if (!Overwrite && _destination.GetFileSystemInfos().Length > 0)
+            if (!Overwrite && Destination.GetFileSystemInfos().Length > 0)
                 throw new IOException(Resources.DestinationDirExist);
         }
-        else _destination.Create();
+        else Destination.Create();
 
         base.Execute();
     }
@@ -128,5 +132,5 @@ public class CopyDirectory(
     }
 
     private string PathInDestination(FileSystemInfo element)
-        => Paths.Combine(_destination.FullName, element.RelativeTo(Source));
+        => Paths.Combine(Destination.FullName, element.RelativeTo(Source));
 }

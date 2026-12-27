@@ -278,6 +278,33 @@ public class CopyDirectoryTest
         File.ReadAllText(Path.Combine(destination, "link", "other")).Should().Be("B");
     }
 
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> detects differently spelled paths pointing to the same directory.
+    /// </summary>
+    [Fact]
+    public void RejectSameDirectory()
+    {
+        Assert.Throws<ArgumentException>(() => new CopyDirectory("a", "a" + Path.DirectorySeparatorChar));
+        Assert.Throws<ArgumentException>(() => new CopyDirectory("a", Path.Combine("b", "..", "a")));
+        Assert.Throws<ArgumentException>(() => new CopyDirectory("a", Path.GetFullPath("a")));
+    }
+
+    /// <summary>
+    /// Ensures <see cref="CopyDirectory"/> can copy a directory into its own subdirectory without endless recursion.
+    /// </summary>
+    [Fact]
+    public void CopyIntoSubdirectory()
+    {
+        using var source = CreateTestDir();
+        string destination = Path.Combine(source, "backup");
+
+        new CopyDirectory(source, destination).Run(TestContext.Current.CancellationToken);
+
+        FileUtils.GetFilesRecursive(source).Should().BeEquivalentTo(
+            Path.Combine(source, "subdir", "file"),
+            Path.Combine(destination, "subdir", "file"));
+    }
+
     [MustDisposeResource]
     internal static TemporaryDirectory CreateTestDir()
     {
