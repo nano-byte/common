@@ -24,12 +24,9 @@ public static class AnsiCli
     /// <param name="prompt">The prompt to display.</param>
     /// <param name="cancellationToken">Used to cancel the prompt.</param>
     /// <returns>The prompt input result.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signaled.</exception>
     public static T Prompt<T>(TextPrompt<T> prompt, CancellationToken cancellationToken)
-    {
-        var task = Task.Run(() => Error.Prompt(prompt), cancellationToken);
-        task.Wait(cancellationToken);
-        return task.Result;
-    }
+        => prompt.ShowAsync(Error, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>
     /// Formats text as a title.
