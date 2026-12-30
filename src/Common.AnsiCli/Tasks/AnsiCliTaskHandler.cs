@@ -70,6 +70,7 @@ public class AnsiCliTaskHandler : CliTaskHandler
             IProgress<TaskSnapshot> progress;
             lock (_progressContextLock)
             {
+                CancellationToken.ThrowIfCancellationRequested();
                 _progressContext ??= new();
                 progress = _progressContext.Add(task.Name);
             }
