@@ -111,12 +111,7 @@ public class AnsiCliTaskHandler : CliTaskHandler
         {
             RemoveProgressBar(); // Avoid simultaneous progress bars and input prompts
 
-            return AnsiCli.Prompt(
-                       new TextPrompt<char>(question.EscapeMarkup())
-                          .AddChoices(['y', 'n'])
-                          .DefaultValue(defaultAnswer ? 'y' : 'n'),
-                       CancellationToken)
-                == 'y';
+            return AnsiCli.Confirm(question.EscapeMarkup(), defaultAnswer, CancellationToken);
         }
     }
 

@@ -36,11 +36,11 @@ public class AnsiCliCredentialProvider(Action? beforePrompt = null, bool offerRe
         lock (_lock)
         {
             AnsiCli.Error.WriteLine(string.Format(Resources.PleaseEnterCredentials, uri.ToStringRfc()));
-            string userName = AnsiCli.Error.Prompt(new TextPrompt<string>(Resources.UserName));
-            string password = AnsiCli.Error.Prompt(new TextPrompt<string>(Resources.Password) {IsSecret = true});
+            string userName = AnsiCli.Prompt(new TextPrompt<string>(Resources.UserName));
+            string password = AnsiCli.Prompt(new TextPrompt<string>(Resources.Password) {IsSecret = true});
             return offerRemember
                 ? new PromptedCredential(userName, password,
-                    remember: AnsiCli.Error.Prompt(new ConfirmationPrompt(Resources.RememberCredentials) {DefaultValue = false}))
+                    remember: AnsiCli.Confirm(Resources.RememberCredentials, defaultAnswer: false))
                 : new NetworkCredential(userName, password);
         }
     }

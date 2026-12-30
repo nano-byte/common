@@ -21,12 +21,30 @@ public static class AnsiCli
     /// Displays a prompt to the user.
     /// </summary>
     /// <typeparam name="T">The prompt result type.</typeparam>
-    /// <param name="prompt">The prompt to display.</param>
+    /// <param name="prompt">The prompt to display. Set <see cref="TextPrompt{T}.CancelResult"/> to return a value instead of throwing an exception when the user presses Escape.</param>
     /// <param name="cancellationToken">Used to cancel the prompt.</param>
     /// <returns>The prompt input result.</returns>
-    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was signaled.</exception>
-    public static T Prompt<T>(TextPrompt<T> prompt, CancellationToken cancellationToken)
-        => prompt.ShowAsync(Error, cancellationToken).GetAwaiter().GetResult();
+    /// <exception cref="OperationCanceledException">The user pressed Escape or <paramref name="cancellationToken"/> was signaled.</exception>
+    public static T Prompt<T>(TextPrompt<T> prompt, CancellationToken cancellationToken = default)
+    {
+        prompt.CancelResult ??= () => throw new OperationCanceledException();
+        return prompt.ShowAsync(Error, cancellationToken).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Asks the user a yes/no question.
+    /// </summary>
+    /// <param name="question">The question to display, as markup.</param>
+    /// <param name="defaultAnswer">The answer to use if the user just presses Enter.</param>
+    /// <param name="cancellationToken">Used to cancel the prompt.</param>
+    /// <returns><c>true</c> if the user answered with yes; <c>false</c> if the user answered with no.</returns>
+    /// <exception cref="OperationCanceledException">The user pressed Escape or <paramref name="cancellationToken"/> was signaled.</exception>
+    internal static bool Confirm(string question, bool defaultAnswer, CancellationToken cancellationToken = default)
+        => Prompt(
+            new TextPrompt<char>(question)
+               .AddChoices(['y', 'n'])
+               .DefaultValue(defaultAnswer ? 'y' : 'n'),
+            cancellationToken) == 'y';
 
     /// <summary>
     /// Formats text as a title.
