@@ -39,4 +39,11 @@ public class TimeSpanUtilsTests
         double result = ts1.Divide(ts2);
         result.Should().Be(0.2);
     }
+
+    [Theory]
+    [InlineData(20_000_000, 2)] // already whole
+    [InlineData(29_999_999, 2)]
+    [InlineData(-29_999_999, -2)] // rounds towards zero
+    public void WholeSeconds(long ticks, int seconds)
+        => TimeSpan.FromTicks(ticks).WholeSeconds().Should().Be(TimeSpan.FromSeconds(seconds));
 }

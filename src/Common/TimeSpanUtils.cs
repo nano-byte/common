@@ -53,6 +53,13 @@ public static class TimeSpanUtils
 #else
             => timeSpan / other;
 #endif
+
+        /// <summary>
+        /// Drops the fraction of a second, rounding towards zero.
+        /// </summary>
+        [Pure]
+        public TimeSpan WholeSeconds()
+            => new(timeSpan.Ticks - timeSpan.Ticks % TimeSpan.TicksPerSecond);
     }
 }
 
