@@ -5,10 +5,13 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 using NanoByte.Common.Storage;
+using WdkPInvoke = Windows.Wdk.PInvoke;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Storage.FileSystem;
+using Windows.Win32.System.IO;
 using Windows.Win32.UI.Shell;
 using Windows.Win32.UI.WindowsAndMessaging;
 using static System.Environment;
@@ -417,6 +420,142 @@ public static class WindowsUtils
     }
 
     /// <summary>
+    /// Reads an NTFS extended attribute (EA) of a file or directory. Follows symbolic links.
+    /// </summary>
+    /// <param name="path">The path of the file or directory to read from.</param>
+    /// <param name="name">The name of the extended attribute. Case-insensitive, ASCII only.</param>
+    /// <returns>The value of the extended attribute; <c>null</c> if the attribute is not set or the file system does not support extended attributes.</returns>
+    /// <exception cref="FileNotFoundException"><paramref name="path"/> does not exist.</exception>
+    /// <exception cref="IOException">There was an IO problem reading the extended attribute.</exception>
+    /// <exception cref="UnauthorizedAccessException">You have insufficient rights to read the extended attribute.</exception>
+    /// <exception cref="Win32Exception">Reading the extended attribute failed.</exception>
+    /// <exception cref="PlatformNotSupportedException">This method is called on a platform other than Windows NT.</exception>
+    public static unsafe byte[]? ReadExtendedAttribute([Localizable(false)] string path, [Localizable(false)] string name)
+    {
+        #region Sanity checks
+        if (string.IsNullOrEmpty(path)) throw new ArgumentNullException(nameof(path));
+        #endregion
+
+        byte[] nameBytes = GetExtendedAttributeName(name);
+        if (!IsWindowsNT) throw new PlatformNotSupportedException(Resources.OnlyAvailableOnWindows);
+
+        using var handle = OpenForExtendedAttributes(path, FILE_ACCESS_RIGHTS.FILE_READ_EA);
+
+        // FILE_GET_EA_INFORMATION: NextEntryOffset (4), EaNameLength (1), EaName (null-terminated)
+        // The SMB client rejects queries smaller than the aligned size of the struct (8)
+        byte[] query = new byte[Math.Max(8, 5 + nameBytes.Length + 1)];
+        query[4] = (byte)nameBytes.Length;
+        nameBytes.CopyTo(query, 5);
+
+        // NTFS limits all extended attributes of a file to less than 64 KiB in total and the SMB client rejects larger buffers
+        byte[] buffer = new byte[ushort.MaxValue];
+
+        NTSTATUS status;
+        IO_STATUS_BLOCK ioStatus;
+        fixed (byte* queryPtr = query)
+        fixed (byte* bufferPtr = buffer)
+        {
+            status = WdkPInvoke.NtQueryEaFile(
+                (HANDLE)handle.DangerousGetHandle(), &ioStatus,
+                bufferPtr, (uint)buffer.Length, ReturnSingleEntry: false,
+                queryPtr, (uint)query.Length, EaIndex: null, RestartScan: true);
+        }
+
+        if (status == NTSTATUS.STATUS_NO_EAS_ON_FILE || IsExtendedAttributesNotSupported(status)) return null;
+        if (status.SeverityCode != NTSTATUS.Severity.Success) throw BuildException(status);
+
+        // Some SMB servers ignore the requested name and return all attributes
+        int offset = 0;
+        while (!name.Equals(Encoding.ASCII.GetString(buffer, offset + ExtendedAttributeHeaderSize, buffer[offset + 5]), StringComparison.OrdinalIgnoreCase))
+        {
+            int nextEntryOffset = BitConverter.ToInt32(buffer, offset);
+            if (nextEntryOffset <= 0) return null;
+            offset += nextEntryOffset;
+        }
+
+        // Attributes that are not set are reported with an empty value
+        int valueLength = BitConverter.ToUInt16(buffer, offset + 6);
+        if (valueLength == 0) return null;
+
+        byte[] value = new byte[valueLength];
+        Buffer.BlockCopy(buffer, offset + ExtendedAttributeHeaderSize + nameBytes.Length + 1, value, 0, valueLength);
+        return value;
+    }
+
+    /// <summary>
+    /// Writes an NTFS extended attribute (EA) of a file or directory. Overwrites existing attributes with the same name. Follows symbolic links.
+    /// </summary>
+    /// <param name="path">The path of the file or directory to write to.</param>
+    /// <param name="name">The name of the extended attribute. Case-insensitive, ASCII only.</param>
+    /// <param name="value">The value of the extended attribute. An empty array removes the attribute.</param>
+    /// <exception cref="FileNotFoundException"><paramref name="path"/> does not exist.</exception>
+    /// <exception cref="IOException">There was an IO problem writing the extended attribute.</exception>
+    /// <exception cref="UnauthorizedAccessException">You have insufficient rights to write the extended attribute.</exception>
+    /// <exception cref="Win32Exception">Writing the extended attribute failed.</exception>
+    /// <exception cref="PlatformNotSupportedException">This method is called on a platform other than Windows NT or the file system does not support extended attributes.</exception>
+    /// <remarks>Extended attributes are not the same as NTFS Alternate Data Streams. For those, see <see cref="FileUtils.WriteExtendedMetadata"/>.</remarks>
+    public static unsafe void WriteExtendedAttribute([Localizable(false)] string path, [Localizable(false)] string name, byte[] value)
+    {
+        #region Sanity checks
+        if (string.IsNullOrEmpty(path)) throw new ArgumentNullException(nameof(path));
+        if (value == null) throw new ArgumentNullException(nameof(value));
+        if (value.Length > ushort.MaxValue) throw new ArgumentOutOfRangeException(nameof(value));
+        #endregion
+
+        byte[] nameBytes = GetExtendedAttributeName(name);
+        if (!IsWindowsNT) throw new PlatformNotSupportedException(Resources.OnlyAvailableOnWindows);
+
+        using var handle = OpenForExtendedAttributes(path, FILE_ACCESS_RIGHTS.FILE_WRITE_EA);
+
+        int valueOffset = ExtendedAttributeHeaderSize + nameBytes.Length + 1;
+        byte[] buffer = new byte[valueOffset + value.Length];
+        buffer[5] = (byte)nameBytes.Length;
+        BitConverter.GetBytes((ushort)value.Length).CopyTo(buffer, 6);
+        nameBytes.CopyTo(buffer, ExtendedAttributeHeaderSize);
+        value.CopyTo(buffer, valueOffset);
+
+        NTSTATUS status;
+        IO_STATUS_BLOCK ioStatus;
+        fixed (byte* bufferPtr = buffer)
+            status = WdkPInvoke.NtSetEaFile((HANDLE)handle.DangerousGetHandle(), &ioStatus, bufferPtr, (uint)buffer.Length);
+
+        if (IsExtendedAttributesNotSupported(status)) throw new PlatformNotSupportedException(BuildException(status).Message);
+        if (status.SeverityCode != NTSTATUS.Severity.Success) throw BuildException(status);
+    }
+
+    /// <summary>
+    /// The size of the fixed part of <c>FILE_FULL_EA_INFORMATION</c>: NextEntryOffset (4), Flags (1), EaNameLength (1), EaValueLength (2).
+    /// This is followed by the null-terminated name and then the value.
+    /// </summary>
+    private const int ExtendedAttributeHeaderSize = 8;
+
+    private static byte[] GetExtendedAttributeName(string name)
+    {
+        if (string.IsNullOrEmpty(name)) throw new ArgumentNullException(nameof(name));
+        if (name.Length > byte.MaxValue || name.Any(c => c is '\0' or > '\x7F')) throw new ArgumentException("Extended attribute names must be ASCII and no longer than 255 characters.", nameof(name));
+
+        return Encoding.ASCII.GetBytes(name);
+    }
+
+    private static SafeFileHandle OpenForExtendedAttributes(string path, FILE_ACCESS_RIGHTS access)
+    {
+        var handle = PInvoke.CreateFile(ToExtendedPath(GetFullPath(path)), (uint)access, FILE_SHARE_MODE.FILE_SHARE_READ | FILE_SHARE_MODE.FILE_SHARE_WRITE | FILE_SHARE_MODE.FILE_SHARE_DELETE, null, FILE_CREATION_DISPOSITION.OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_BACKUP_SEMANTICS);
+        if (!handle.IsInvalid) return handle;
+
+        int error = Marshal.GetLastWin32Error();
+        handle.Dispose();
+        throw BuildException(error);
+    }
+
+    private static bool IsExtendedAttributesNotSupported(NTSTATUS status)
+        => status == NTSTATUS.STATUS_EAS_NOT_SUPPORTED
+        || status == NTSTATUS.STATUS_NOT_SUPPORTED
+        || status == NTSTATUS.STATUS_INVALID_DEVICE_REQUEST;
+
+    private static Exception BuildException(NTSTATUS status)
+        => BuildException((int)PInvoke.RtlNtStatusToDosError(status));
+
+    /// <summary>
     /// Creates a symbolic link for a file or directory.
     /// </summary>
     /// <param name="sourcePath">The path of the link to create.</param>
@@ -783,10 +922,10 @@ public static class WindowsUtils
     }
 
     /// <summary>
-    /// Adds the <c>\\?\</c> prefix, so lookups work beyond <c>MAX_PATH</c> and Windows does not normalize the path again.
+    /// Adds the <c>\\?\</c> prefix, so lookups work beyond <c>MAX_PATH</c> and Windows does not normalize the path again. Leaves device paths (<c>\\.\</c>) unchanged.
     /// </summary>
     private static string ToExtendedPath(string fullPath)
-        => fullPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? fullPath
+        => fullPath.StartsWith(@"\\?\", StringComparison.Ordinal) || fullPath.StartsWith(@"\\.\", StringComparison.Ordinal) ? fullPath
             : fullPath.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + fullPath[2..]
             : @"\\?\" + fullPath;
 

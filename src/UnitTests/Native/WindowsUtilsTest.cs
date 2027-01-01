@@ -28,6 +28,108 @@ public class WindowsUtilsTest
                     .Should().Be(@"C:\ProgramData");
     }
 
+    [Theory]
+    [InlineData(4)]
+    [InlineData(10000)]
+    public void TestWriteReadExtendedAttribute(int length)
+    {
+        byte[] value = new byte[length];
+        new Random(0).NextBytes(value);
+        using var tempFile = new TemporaryFile("unit-tests");
+
+        WindowsUtils.ReadExtendedAttribute(tempFile, "TEST").Should().BeNull();
+        WindowsUtils.WriteExtendedAttribute(tempFile, "TEST", value);
+        WindowsUtils.ReadExtendedAttribute(tempFile, "TEST").Should().Equal(value);
+        WindowsUtils.ReadExtendedAttribute(tempFile, "test").Should().Equal(value, because: "names are case-insensitive");
+        WindowsUtils.ReadExtendedAttribute(tempFile, "OTHER").Should().BeNull();
+    }
+
+    [Fact]
+    public void TestWriteExtendedAttributeReplaceAndRemove()
+    {
+        using var tempFile = new TemporaryFile("unit-tests");
+        WindowsUtils.WriteExtendedAttribute(tempFile, "FIRST", [1, 2, 3]);
+        WindowsUtils.WriteExtendedAttribute(tempFile, "SECOND", [4]);
+
+        WindowsUtils.WriteExtendedAttribute(tempFile, "FIRST", [5]);
+        WindowsUtils.ReadExtendedAttribute(tempFile, "FIRST").Should().Equal(5);
+
+        WindowsUtils.WriteExtendedAttribute(tempFile, "FIRST", []);
+        WindowsUtils.ReadExtendedAttribute(tempFile, "FIRST").Should().BeNull();
+        WindowsUtils.ReadExtendedAttribute(tempFile, "SECOND").Should().Equal(4);
+    }
+
+    [Fact]
+    public void TestExtendedAttributeDirectory()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        WindowsUtils.WriteExtendedAttribute(tempDir, "TEST", [1, 2]);
+        WindowsUtils.ReadExtendedAttribute(tempDir, "TEST").Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public void TestExtendedAttributeLongPath()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string root = @"\\?\" + Path.GetFullPath(tempDir);
+        string dir = Path.Combine(root, new string('a', 150), new string('b', 150));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string path = Path.Combine(dir, "file");
+            File.WriteAllText(path, "");
+
+            string regularPath = path[4..];
+            WindowsUtils.WriteExtendedAttribute(regularPath, "TEST", [1, 2]);
+            WindowsUtils.ReadExtendedAttribute(regularPath, "TEST").Should().Equal(1, 2);
+        }
+        finally
+        {
+            // Regular cleanup may not support long paths
+            Directory.Delete(Path.Combine(root, new string('a', 150)), recursive: true);
+        }
+    }
+
+    [Fact]
+    public void TestExtendedAttributeWhileFileInUse()
+    {
+        using var tempFile = new TemporaryFile("unit-tests");
+        using (new FileStream(tempFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            WindowsUtils.WriteExtendedAttribute(tempFile, "TEST", [1, 2]);
+            WindowsUtils.ReadExtendedAttribute(tempFile, "TEST").Should().Equal(1, 2);
+        }
+    }
+
+    [Fact]
+    public void TestExtendedAttributeMissingFile()
+    {
+        using var tempDir = new TemporaryDirectory("unit-tests");
+        string missing = Path.Combine(tempDir, "missing");
+
+        Assert.Throws<FileNotFoundException>(() => WindowsUtils.ReadExtendedAttribute(missing, "TEST"));
+        Assert.Throws<FileNotFoundException>(() => WindowsUtils.WriteExtendedAttribute(missing, "TEST", [1]));
+        File.Exists(missing).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(@"\\?\NUL")]
+    [InlineData(@"\\.\NUL")]
+    public void TestExtendedAttributeWithoutSupport(string path)
+    {
+        // Like some file systems, the NUL device does not support extended attributes
+        WindowsUtils.ReadExtendedAttribute(path, "TEST").Should().BeNull();
+        Assert.Throws<PlatformNotSupportedException>(() => WindowsUtils.WriteExtendedAttribute(path, "TEST", [1]));
+    }
+
+    [Fact]
+    public void TestExtendedAttributeInvalidName()
+    {
+        using var tempFile = new TemporaryFile("unit-tests");
+        Assert.Throws<ArgumentException>(() => WindowsUtils.WriteExtendedAttribute(tempFile, "Ä", [1]));
+        Assert.Throws<ArgumentException>(() => WindowsUtils.ReadExtendedAttribute(tempFile, new string('A', 256)));
+    }
+
     [Fact]
     public void TestCreateSymlinkFile()
     {
